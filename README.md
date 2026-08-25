@@ -1,110 +1,254 @@
 # NOAA NHC Sensor Suite
 
-An independent Home Assistant custom integration for official NOAA/NHC active
-tropical-cyclone data, with configurable Atlantic, Eastern Pacific, and Central
-Pacific basin coverage.
+[![Tests](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/tests.yml/badge.svg)](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/tests.yml)
+[![Hassfest](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/hassfest.yml/badge.svg)](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/hassfest.yml)
+[![HACS](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/hacs.yml/badge.svg)](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/hacs.yml)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+A comprehensive, automation-friendly Home Assistant custom integration for
+official NOAA/NHC tropical-cyclone data. Select Atlantic, Eastern Pacific,
+Central Pacific, or any combination, and receive stable basin summaries,
+dynamic per-storm entities, official outlooks and imagery, distance/bearing,
+source freshness, and point-filtered local tropical alerts.
+
+The optional [NOAA NHC Card](https://github.com/rellerton/lovelace-noaa-nhc-card)
+renders the integration dynamically without hard-coded entity IDs. The backend
+integration remains fully useful without the card.
 
 > [!WARNING]
 > This is an unofficial community project. It is not affiliated with, endorsed
 > by, or operated by NOAA, NHC, CPHC, NWS, or the United States government. Do
-> not rely on Home Assistant or this integration for life-safety decisions.
-> Always consult official forecasts and instructions from local authorities.
+> not rely on Home Assistant, this integration, or its optional card for
+> life-safety decisions. Always consult official forecasts and instructions
+> from local authorities.
 
-## Current development status
+## Why another hurricane integration?
 
-This repository is an early local implementation and has not been published.
-The initial core provides:
+The Home Assistant community already has several hurricane and NOAA projects,
+and this project was created with full awareness of that ecosystem. Existing
+approaches include `unclvito/nhc`, `dawg-io/noaa_it_all`, and
+`aaronmayeux/ha-hurricane-tracker`, among others. They demonstrate useful ideas,
+but their goals, basin models, entity structures, or maturity levels differ.
 
-- Non-empty multi-select basin configuration for Atlantic, Eastern Pacific,
-  and Central Pacific.
-- Basin selection and location changes through an options flow.
-- Coordinates defaulting to the Home Assistant location with an explicit
-  override.
-- One efficient coordinator polling NHC CurrentStorms JSON every 30 minutes.
-- Tolerant, typed normalization of upstream strings, numbers, nulls, and nested
-  product links.
-- Per-basin active count, activity, nearest-storm, and official seven-day
-  potential-development-area count entities.
-- Stable per-storm devices and scalar entities keyed by official storm ID.
-- Compact coordinates remain available as `storm_latitude` and
-  `storm_longitude` attributes. They deliberately avoid Home Assistant's
-  reserved `latitude`/`longitude` pair so storm sensors do not appear as
-  movable locations on the default Map dashboard.
-- Proper upstream failure/unavailability behavior without false all-clear
-  states.
-- Privacy-filtered diagnostics and dynamic entity-registry cleanup.
-- A compact authenticated presentation contract (`noaa_nhc/presentation`,
-  contract version 1) for optional cards without entity-ID discovery.
-- Point-filtered official NWS tropical watch/warning state with distinct
-  `clear`, `active`, `stale`, and `unavailable` semantics.
-- On-demand, bounded in-memory caching of a selected official per-storm graphic:
-  forecast cone, cone with watches/warnings, or current wind field where the
-  current NHC graphics page provides it.
-- Compact NHC Graphical Tropical Weather Outlook risk/location summaries and
-  authenticated on-demand cached basin outlook graphics, without retaining raw
-  geometry or image bytes in Recorder.
+This implementation was written independently to pursue a specific combination:
 
-Potential development areas are not active named storms and are not
-location-specific watches or warnings. Basin activity and storm proximity also
-do not imply a location-specific watch, warning, or threat.
+- a true multi-select basin model instead of a global count or one temporary
+  storm slot;
+- options-flow basin changes with clean entity/device lifecycle management;
+- stable official storm IDs rather than temporary NHC `binNumber` slots;
+- broad scalar sensor coverage suitable for automations and Recorder;
+- official NHC outlooks and graphics without storing large payloads in entity
+  attributes;
+- authoritative point-filtered NWS local alerts, kept separate from basin
+  activity and storm proximity; and
+- conservative polling, typed normalization, last-good recovery, privacy-safe
+  diagnostics, and an extensive automated test matrix.
 
-## Reference location and local alerts
+No source code was copied from those projects. In particular, the GPL-3.0
+`unclvito/nhc` project was treated only as a behavioral reference.
 
-The initial reference location defaults to Home Assistant's configured home
-location. If the integration options contain an override, that override wins
-for distance, bearing, and the official NWS point-alert request. Coordinates are
-sent to `api.weather.gov` only to request alerts active at that point; they are
-never sent to NHC, included in the presentation contract, or exposed by
-diagnostics.
+## Highlights
 
-The local alert allowlist is limited to the authoritative NWS alert types for
-hurricane, tropical storm, storm surge, typhoon, hurricane-force wind, and
-extreme wind watches/warnings. Source failure never becomes a false clear state.
+- Configure one or more basins: Atlantic (`al`), Eastern Pacific (`ep`), and
+  Central Pacific (`cp`).
+- Add or remove basins later through the integration's options flow.
+- Default distance calculations and local alerts to Home Assistant's configured
+  location, with a supported coordinate override.
+- Poll official sources conservatively through one coordinator every 30 minutes.
+- Dynamically add and remove per-storm devices using stable official IDs.
+- Retain stale last-good data on recoverable upstream failures instead of
+  falsely reporting a quiet basin or safe location.
+- Cache official storm and basin outlook graphics on demand; never put image
+  bytes or raw GIS/JSON payloads in Recorder attributes.
+- Keep storm sensors off Home Assistant's default Map while retaining compact
+  `storm_latitude` and `storm_longitude` metadata.
+- Expose a compact authenticated presentation contract for the optional card.
+
+## Screenshot
+
+The optional card can display all configured basins and every active storm:
+
+![All-basin NOAA NHC Card](https://raw.githubusercontent.com/rellerton/lovelace-noaa-nhc-card/main/docs/screenshots/all-basins-desktop.png)
+
+More screenshots and card configuration are in the
+[NOAA NHC Card repository](https://github.com/rellerton/lovelace-noaa-nhc-card).
+
+## Installation with HACS
+
+This repository is initially distributed as a HACS custom repository.
+
+1. Open HACS in Home Assistant.
+2. Open the three-dot menu and select **Custom repositories**.
+3. Add `https://github.com/rellerton/noaa-nhc-sensor-suite` with category
+   **Integration**.
+4. Search for **NOAA NHC Sensor Suite** and download it.
+5. Restart Home Assistant.
+6. Go to **Settings → Devices & services → Add integration**, search for
+   **NOAA NHC Sensor Suite**, and complete the config flow.
+
+[![Open your Home Assistant instance and add this repository to HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rellerton&repository=noaa-nhc-sensor-suite&category=integration)
+
+### Manual installation
+
+Copy `custom_components/noaa_nhc` into your Home Assistant configuration at
+`custom_components/noaa_nhc`, restart Home Assistant, then add the integration
+through **Settings → Devices & services**.
+
+## Integration configuration
+
+The initial config flow asks for:
+
+- one or more basins;
+- the reference location, defaulting to Home Assistant's configured location;
+  and
+- the preferred official storm graphic type.
+
+All three settings can be changed later from **Settings → Devices & services →
+NOAA NHC Sensor Suite → Configure**. Changing basin selections reloads the entry
+and reconciles removed basin/storm entities without leaving duplicates or
+orphans.
+
+Supported image modes are forecast cone, cone/track with coastal watches and
+warnings, and current wind field. The latter two appear only when NHC publishes
+them for that storm. An unavailable optional product never hides the storm.
+
+## Entities provided
+
+Entity IDs can be renamed by Home Assistant or the user. Automations should use
+the actual entity IDs shown by the instance; the table describes logical
+entities and stable unique-ID behavior.
+
+### Integration-level entities
+
+| Entity | Domain | Purpose |
+| --- | --- | --- |
+| Last successful update | Sensor | Diagnostic timestamp plus compact storm/alert source freshness attributes. |
+| Local tropical alert status | Enum sensor | `clear`, `active`, `stale`, or `unavailable` for authoritative point-filtered alerts. |
+| Local tropical watch or warning | Binary sensor | On only when at least one matching official NWS tropical alert affects the configured reference point. |
+
+### Per configured basin
+
+| Entity | Domain | Purpose |
+| --- | --- | --- |
+| Tropical activity | Binary sensor | Whether the basin currently has one or more official active storms. |
+| Active storms | Sensor | Basin-specific active-storm count; never a global all-basin count. |
+| Potential development areas | Sensor | Count of official NHC seven-day formation areas with compact probability, risk, location, issuance, and source-status attributes. |
+| Nearest storm | Sensor | Name of the nearest active storm in that basin, with official ID, classification, distance, and bearing attributes. |
+
+### Per active official storm
+
+Each storm gets its own device keyed by the official ID, such as `al052026`.
+
+| Entity | Unit/type | Purpose |
+| --- | --- | --- |
+| Status | Text sensor | Name/classification plus official ID, advisory number, compact coordinates, movement direction, and official advisory/discussion/graphics links. |
+| Maximum sustained wind | Knots | HA wind-speed sensor; Home Assistant can convert it for display. |
+| Central pressure | hPa | Current reported minimum central pressure. |
+| Distance | km | Great-circle distance from the configured reference location. |
+| Bearing | degrees | Initial bearing from the configured reference location. |
+| Movement speed | mph | Current forward movement speed. |
+| Advisory time | Timestamp | Current advisory issuance/validity time. |
+
+Newly active storm devices appear automatically. Dissipated storms are removed
+only after a fresh authoritative response; a failed fetch never triggers entity
+cleanup.
+
+## Local alerts and location semantics
+
+Three ideas are deliberately separate:
+
+1. **Basin activity** means an official storm exists somewhere in that basin.
+2. **Proximity** describes distance and bearing from the configured reference
+   location.
+3. **Local alert** means the official NWS active-alert endpoint returned a
+   matching tropical product for that exact point.
+
+The local alert allowlist covers tropical storm, hurricane, storm surge,
+typhoon, hurricane-force wind, and extreme wind watches/warnings. Source
+unavailable and stale last-good results are distinct from a verified clear
+result, so an upstream error never becomes a false all-clear.
+
+An integration coordinate override wins over Home Assistant's configured home
+coordinates for distance, bearing, and the NWS point request. Exact configured
+coordinates are redacted from diagnostics and omitted from the presentation
+contract.
+
+## Official imagery and outlooks
+
+Storm identity always comes from the official storm ID. Temporary NHC product
+slots such as `AT1` or `EP4` are used only to discover the current product page.
+The integration accepts only supported HTTPS graphics hosted by
+`www.nhc.noaa.gov`, caps image size at 6 MiB, caches them in memory for 30
+minutes, and serves them through authenticated signed URLs.
+
+Seven-day basin development areas come from the official NHC Graphical Tropical
+Weather Outlook JSON products. Only a bounded compact summary is retained; raw
+geometry, narratives, satellite payloads, and image bytes are not stored in
+Recorder or diagnostics.
 
 ## Optional Lovelace card
 
-The backend does not require a custom card. The independent optional companion
-is developed locally at
-`C:\Users\ryane\Documents\Codex\lovelace-noaa-nhc-card` and requires integration
-version 0.3.0 or newer. When publication is separately authorized, both project
-READMEs must link to the final public repositories and include real screenshots
-and HACS installation examples.
+Install the separate
+[NOAA NHC Card](https://github.com/rellerton/lovelace-noaa-nhc-card) for a
+responsive visual summary. It discovers configured basins and storms through a
+versioned authenticated WebSocket contract, not entity IDs. It supports
+card-level basin filtering, knots/MPH presentation, optional images, and top or
+bottom storm-image placement.
 
-The presentation contract contains configured basin summaries, every active
-official storm ID, compact facts and official links, source freshness, local
-alert semantics, and short-lived signed image URLs. It intentionally omits
-private coordinates, entity IDs, raw source JSON, image bytes, and GIS payloads.
+The integration does not require the card, and all automation-oriented entities
+remain available without it.
 
-## Official storm imagery
+## Diagnostics and privacy
 
-`CurrentStorms.json` supplies each storm's current `forecastGraphics.url`.
-That slot-based page is used only for discovery; identity always remains the
-official storm ID. On demand, the integration follows the page's current
-timestamped refresh link and accepts only HTTPS images hosted by
-`www.nhc.noaa.gov` whose path embeds that official storm ID. Images are capped
-at 6 MiB, cached in memory for 30 minutes, never recorded as attributes, and
-served through a signed authenticated endpoint. An expired cache is refreshed;
-if refresh fails, a last-good image is served as explicitly stale. If no product
-exists, the optional card hides the image and continues rendering the storm.
+Downloaded diagnostics include source status, timestamps, configured basin IDs,
+storm IDs, and compact counts. They exclude exact configured coordinates,
+credentials, raw NOAA/NWS responses, alert bodies, GIS geometry, and images.
 
-## Data source
+The integration sends the configured point only to the official NWS point-alert
+endpoint. NHC storm and outlook requests do not receive the user's coordinates.
 
-The primary contract is the National Hurricane Center's public
-[`CurrentStorms.json`](https://www.nhc.noaa.gov/CurrentStorms.json) product.
-Storm identity is based on official IDs such as `al052026`, never temporary
-display slots such as `AT1`.
+## Troubleshooting
+
+- **Integration does not appear after HACS download:** restart Home Assistant,
+  clear the browser cache if needed, and verify the directory is
+  `custom_components/noaa_nhc`.
+- **Data is stale:** inspect the Last successful update and source-status
+  attributes. Stale data is retained intentionally during a recoverable outage.
+- **Image is missing:** NHC does not publish every graphic mode for every storm
+  or advisory. Change the image option or use the official links on the status
+  sensor.
+- **No local alert while a basin is active:** basin activity is not a local
+  warning. The binary sensor uses only alerts affecting the configured point.
+- **Storms do not appear on Map:** this is intentional. Coordinates use
+  `storm_latitude`/`storm_longitude` to avoid turning ordinary sensors into map
+  markers.
+
+## Removal
+
+Remove the integration entry from **Settings → Devices & services**, then remove
+the repository through HACS. Restart Home Assistant after HACS removes the
+custom component.
+
+## Official data sources
+
+- [NHC CurrentStorms JSON](https://www.nhc.noaa.gov/CurrentStorms.json)
+- [NHC GIS products](https://www.nhc.noaa.gov/gis/)
+- [NHC Graphical Tropical Weather Outlook](https://www.nhc.noaa.gov/gtwo.php)
+- [NWS active alerts API](https://api.weather.gov/alerts/active)
 
 ## Development
 
 ```powershell
 py -3.14 -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[test]"
-.\.venv\Scripts\python -m pytest
 .\.venv\Scripts\ruff check .
+.\.venv\Scripts\python -m pytest
 ```
 
-The local Home Assistant lab must use the exact production Core version and is
-only used after coordinating access with the main Home Assistant workstream.
+The automated suite covers quiet/single/multi-basin states, simultaneous
+storms, partial fields, classifications, source failures and recovery,
+configuration/options migration, dynamic entity cleanup, local alerts,
+presentation privacy, image caching, and reload/unload behavior.
 
 ## License
 

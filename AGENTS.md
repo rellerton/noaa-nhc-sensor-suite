@@ -3,21 +3,15 @@
 ## Purpose
 
 This repository contains an independent Home Assistant custom integration for
-official NOAA/NHC tropical-cyclone data. It is intended for eventual HACS
-publication but is local-only until the user separately approves publication.
+official NOAA/NHC tropical-cyclone data and is distributed through HACS.
 
 ## Boundaries
 
-- Keep this repository independent from the production Home Assistant
-  configuration, Aiper, Kamado Joe, and shared lab repositories.
-- Do not create a GitHub repository, Git remote, release, pull request, or other
-  public artifact without explicit user approval.
-- Do not write to production Home Assistant, `\\192.168.99.5`, Node-RED, MQTT,
-  dashboards, devices, or network equipment from this repository.
-- Coordinate with the main **Home Assistant Development** task before starting,
-  stopping, reconfiguring, or writing to the shared Home Assistant lab.
-- Immediately before container validation, read the live production Core
-  version and use the exact same pinned image. Never rely on a dated handoff.
+- Keep this repository and its history independent from Home Assistant
+  configuration repositories and from the optional Lovelace card repository.
+- Never deploy to or change a contributor's production Home Assistant instance
+  as part of development or validation.
+- Keep releases reproducible, versioned, and suitable for HACS installation.
 
 ## Licensing and attribution
 
@@ -68,6 +62,5 @@ publication but is local-only until the user separately approves publication.
   migration, entity lifecycle cleanup, reload, and unload.
 - Run unit/HA tests before lab validation. Run HACS and hassfest-compatible
   validation locally where practical.
-- Update
-  `C:\Users\ryane\.codex\worktrees\9942\Home Assistant Work\handoffs\NHC_SENSOR_SUITE.md`
-  after material code, test, lab, release, or production-state changes.
+- Keep the README, translations, diagnostics, tests, and release metadata in
+  sync with user-visible behavior.
