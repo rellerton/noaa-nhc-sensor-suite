@@ -8,7 +8,7 @@ DOMAIN = "noaa_nhc"
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 PRESENTATION_CONTRACT_VERSION = 1
-INTEGRATION_VERSION = "0.3.1"
+INTEGRATION_VERSION = "0.3.2"
 
 CONF_BASINS = "basins"
 CONF_LOCATION = "location"
@@ -31,9 +31,14 @@ OUTLOOK_IMAGE_URLS = {
     "ep": "https://www.nhc.noaa.gov/xgtwo/xgtwo_pac_7d0.png",
     "cp": "https://www.nhc.noaa.gov/xgtwo/xgtwo_cpac_7d0.png",
 }
+OUTLOOK_PAGE_URLS = {
+    "al": "https://www.nhc.noaa.gov/gtwo.php?basin=atlc&fdays=7",
+    "ep": "https://www.nhc.noaa.gov/gtwo.php?basin=epac&fdays=7",
+    "cp": "https://www.nhc.noaa.gov/gtwo.php?basin=cpac&fdays=7",
+}
 REQUEST_TIMEOUT_SECONDS = 20
 UPDATE_INTERVAL = timedelta(minutes=30)
-USER_AGENT = "NOAA-NHC-Sensor-Suite/0.2 Home-Assistant"
+USER_AGENT = "NOAA-NHC-Sensor-Suite/0.3.2 Home-Assistant"
 
 IMAGE_TYPE_FORECAST_CONE = "forecast_cone"
 IMAGE_TYPE_CONE_WATCHES_WARNINGS = "cone_watches_warnings"

@@ -17,6 +17,7 @@ from .const import (
     DOMAIN,
     IMAGE_SIGNED_URL_TTL,
     INTEGRATION_VERSION,
+    OUTLOOK_PAGE_URLS,
     PRESENTATION_CONTRACT_VERSION,
 )
 from .coordinator import NHCDataUpdateCoordinator
@@ -138,7 +139,7 @@ def build_presentation_payload(
                     "area_count": len(outlook.areas),
                     "has_potential": bool(outlook.areas),
                     "issued_at": _iso(outlook.issued_at),
-                    "official_url": outlook.image_url,
+                    "official_url": OUTLOOK_PAGE_URLS[basin.value],
                     "image": (
                         {
                             "url": async_sign_path(

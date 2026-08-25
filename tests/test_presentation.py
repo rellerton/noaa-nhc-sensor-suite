@@ -56,6 +56,9 @@ async def test_websocket_contract_is_dynamic_bounded_and_private(
     assert not result["semantics"]["proximity_is_local_alert"]
     assert not result["semantics"]["potential_area_is_active_storm"]
     assert result["basins"][0]["outlook"]["area_count"] == 0
+    assert result["basins"][0]["outlook"]["official_url"] == (
+        "https://www.nhc.noaa.gov/gtwo.php?basin=atlc&fdays=7"
+    )
     assert "authSig=" in result["basins"][0]["outlook"]["image"]["url"]
     assert all(
         storm["image"] is None or "authSig=" in storm["image"]["url"]

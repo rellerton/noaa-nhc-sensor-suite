@@ -253,3 +253,6 @@ presentation privacy, image caching, and reload/unload behavior.
 ## License
 
 [MIT](LICENSE)
+
+The integration icon includes the Apache-2.0-licensed Material Design Icons
+`weather-hurricane` glyph; see [third-party notices](docs/THIRD_PARTY_NOTICES.md).
