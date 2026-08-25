@@ -9,6 +9,7 @@ import aiohttp
 from .const import (
     CURRENT_STORMS_URL,
     NWS_ALERTS_URL,
+    OUTLOOK_URLS,
     REQUEST_TIMEOUT_SECONDS,
     USER_AGENT,
 )
@@ -64,6 +65,26 @@ class NHCClient:
             raise NHCClientError(f"Unable to retrieve NWS point alerts: {err}") from err
         if not isinstance(data, dict):
             raise NHCClientError("NWS point-alert response was not an object")
+        return data
+
+    async def async_fetch_outlook(self, basin: str) -> dict[str, Any]:
+        """Fetch one official basin Graphical Tropical Weather Outlook JSON."""
+        url = OUTLOOK_URLS[basin]
+        timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT_SECONDS)
+        try:
+            async with self._session.get(
+                url,
+                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+                timeout=timeout,
+            ) as response:
+                response.raise_for_status()
+                data = await response.json(content_type=None)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            raise NHCClientError(
+                f"Unable to retrieve NHC {basin} outlook: {err}"
+            ) from err
+        if not isinstance(data, dict):
+            raise NHCClientError("NHC basin-outlook response was not an object")
         return data
 
     async def async_fetch_text(self, url: str) -> str:

@@ -15,7 +15,7 @@ from .const import (
     IMAGE_TYPE_WIND_FIELD,
     MAX_IMAGE_BYTES,
 )
-from .models import StormRecord
+from .models import Basin, BasinOutlook, StormRecord
 
 
 class NHCImageError(ValueError):
@@ -170,4 +170,49 @@ class NHCImageCache:
             fetched_at=now,
         )
         self._cache[storm.storm_id] = result
+        return result
+
+
+class NHCOutlookImageCache:
+    """Bounded per-basin cache for official seven-day outlook graphics."""
+
+    def __init__(self, client: NHCClient) -> None:
+        self._client = client
+        self._cache: dict[Basin, CachedImage] = {}
+
+    def info(self, basin: Basin) -> CachedImage | None:
+        """Return cache metadata without exposing bytes."""
+        return self._cache.get(basin)
+
+    async def async_get(self, basin: Basin, outlook: BasinOutlook) -> CachedImage:
+        """Return a fresh official outlook image or stale last-good content."""
+        image_url = outlook.image_url
+        if not image_url or not _is_official_nhc_url(image_url):
+            raise NHCImageError("Basin has no supported official outlook image")
+        now = datetime.now(UTC)
+        cached = self._cache.get(basin)
+        if (
+            cached is not None
+            and cached.source_page == image_url
+            and now - cached.fetched_at < IMAGE_CACHE_TTL
+        ):
+            cached.stale = False
+            return cached
+        try:
+            content, content_type = await self._client.async_fetch_image(
+                image_url, MAX_IMAGE_BYTES
+            )
+        except NHCClientError:
+            if cached is None:
+                raise
+            cached.stale = True
+            return cached
+        result = CachedImage(
+            content=content,
+            content_type=content_type,
+            source_page=image_url,
+            advisory_number=None,
+            fetched_at=now,
+        )
+        self._cache[basin] = result
         return result

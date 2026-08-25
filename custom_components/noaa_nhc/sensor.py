@@ -55,6 +55,7 @@ async def async_setup_entry(
         basin_entities.extend(
             (
                 NHCActiveStormCountSensor(coordinator, basin),
+                NHCPotentialDevelopmentAreaCountSensor(coordinator, basin),
                 NHCNearestStormSensor(coordinator, basin),
             )
         )
@@ -222,6 +223,46 @@ class NHCActiveStormCountSensor(NHCBasinEntity, SensorEntity):
     def native_value(self) -> int:
         """Return the basin-specific count."""
         return len(self.coordinator.data.storms_for(self.basin))
+
+
+class NHCPotentialDevelopmentAreaCountSensor(NHCBasinEntity, SensorEntity):
+    """Count official NHC seven-day tropical development areas in one basin."""
+
+    _attr_name = "Potential development areas"
+    _attr_icon = "mdi:weather-cloudy-alert"
+    _attr_native_unit_of_measurement = "areas"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator: NHCDataUpdateCoordinator, basin: Basin) -> None:
+        super().__init__(coordinator, basin)
+        self._attr_unique_id = f"noaa_nhc_basin_{basin.value}_potential_areas"
+
+    @property
+    def native_value(self) -> int | None:
+        """Return a count only when an authoritative or last-good result exists."""
+        outlook = self.coordinator.data.outlook_for(self.basin)
+        if outlook.source_status is SourceStatus.UNAVAILABLE:
+            return None
+        return len(outlook.areas)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return compact outlook context without geometry or image bytes."""
+        outlook = self.coordinator.data.outlook_for(self.basin)
+        return {
+            "source_status": outlook.source_status.value,
+            "issued_at": outlook.issued_at.isoformat() if outlook.issued_at else None,
+            "official_image_url": outlook.image_url,
+            "areas": [
+                {
+                    "id": area.area_id,
+                    "probability_7d": area.probability,
+                    "risk_level": area.risk_level,
+                    "location": area.location,
+                }
+                for area in outlook.areas
+            ],
+        }
 
 
 class NHCNearestStormSensor(NHCBasinEntity, SensorEntity):

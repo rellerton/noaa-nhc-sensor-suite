@@ -21,7 +21,7 @@ from .const import (
 )
 from .coordinator import NHCDataUpdateCoordinator
 from .imagery import NHCImageError
-from .models import SourceStatus, StormRecord
+from .models import Basin, SourceStatus, StormRecord
 
 
 def _coordinator(hass: HomeAssistant) -> NHCDataUpdateCoordinator | None:
@@ -117,6 +117,9 @@ def build_presentation_payload(
     basins = []
     for basin in sorted(data.selected_basins, key=lambda item: item.value):
         storms = data.storms_for(basin)
+        outlook = data.outlook_for(basin)
+        outlook_image_path = f"/api/{DOMAIN}/v1/basins/{basin.value}/outlook-image"
+        outlook_image_cache = coordinator.outlook_image_cache.info(basin)
         with_distance = [storm for storm in storms if storm.distance_km is not None]
         nearest = (
             min(with_distance, key=lambda storm: storm.distance_km or 0)
@@ -130,6 +133,41 @@ def build_presentation_payload(
                 "active_count": len(storms),
                 "has_activity": bool(storms),
                 "nearest_storm_id": nearest.storm_id if nearest else None,
+                "outlook": {
+                    "source_status": outlook.source_status.value,
+                    "area_count": len(outlook.areas),
+                    "has_potential": bool(outlook.areas),
+                    "issued_at": _iso(outlook.issued_at),
+                    "official_url": outlook.image_url,
+                    "image": (
+                        {
+                            "url": async_sign_path(
+                                hass, outlook_image_path, IMAGE_SIGNED_URL_TTL
+                            ),
+                            "cached_at": (
+                                _iso(outlook_image_cache.fetched_at)
+                                if outlook_image_cache
+                                else None
+                            ),
+                            "stale": (
+                                outlook_image_cache.stale
+                                if outlook_image_cache
+                                else False
+                            ),
+                        }
+                        if outlook.image_url
+                        else None
+                    ),
+                    "areas": [
+                        {
+                            "id": area.area_id,
+                            "probability_7d": area.probability,
+                            "risk_level": area.risk_level,
+                            "location": area.location,
+                        }
+                        for area in outlook.areas
+                    ],
+                },
             }
         )
 
@@ -170,6 +208,7 @@ def build_presentation_payload(
         "semantics": {
             "basin_activity_is_local_alert": False,
             "proximity_is_local_alert": False,
+            "potential_area_is_active_storm": False,
             "local_alert_source": (
                 "NWS active alerts point-filtered to the configured "
                 "reference location"
@@ -227,7 +266,42 @@ class NHCStormImageView(HomeAssistantView):
         )
 
 
+class NHCBasinOutlookImageView(HomeAssistantView):
+    """Authenticated on-demand endpoint for a cached official outlook graphic."""
+
+    url = f"/api/{DOMAIN}/v1/basins/{{basin_id}}/outlook-image"
+    name = f"api:{DOMAIN}:basin_outlook_image"
+    requires_auth = True
+
+    async def get(self, request: web.Request, basin_id: str) -> web.Response:
+        """Serve the configured basin's current or last-good outlook image."""
+        hass: HomeAssistant = request.app["hass"]
+        coordinator = _coordinator(hass)
+        if coordinator is None or coordinator.data is None:
+            raise web.HTTPServiceUnavailable()
+        try:
+            basin = Basin(basin_id.lower())
+        except ValueError as err:
+            raise web.HTTPNotFound() from err
+        if basin not in coordinator.selected_basins:
+            raise web.HTTPNotFound()
+        outlook = coordinator.data.outlook_for(basin)
+        try:
+            cached = await coordinator.outlook_image_cache.async_get(basin, outlook)
+        except (NHCClientError, NHCImageError) as err:
+            raise web.HTTPNotFound(text=str(err)) from err
+        return web.Response(
+            body=cached.content,
+            content_type=cached.content_type,
+            headers={
+                "Cache-Control": "private, max-age=300",
+                "X-NOAA-NHC-Stale": str(cached.stale).lower(),
+            },
+        )
+
+
 def async_register_presentation(hass: HomeAssistant) -> None:
     """Register the versioned command and image endpoint once."""
     websocket_api.async_register_command(hass, websocket_presentation)
     hass.http.register_view(NHCStormImageView)
+    hass.http.register_view(NHCBasinOutlookImageView)

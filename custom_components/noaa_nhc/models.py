@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
@@ -56,6 +56,26 @@ class AlertRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class OutlookArea:
+    """Compact NHC 7-day tropical development area."""
+
+    area_id: str
+    probability: int | None
+    risk_level: str | None
+    location: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class BasinOutlook:
+    """One basin's official seven-day Graphical Tropical Weather Outlook."""
+
+    areas: tuple[OutlookArea, ...] = ()
+    issued_at: datetime | None = None
+    image_url: str | None = None
+    source_status: SourceStatus = SourceStatus.UNAVAILABLE
+
+
+@dataclass(frozen=True, slots=True)
 class StormRecord:
     """Normalized active tropical-cyclone record."""
 
@@ -89,6 +109,7 @@ class CoordinatorData:
     alerts: tuple[AlertRecord, ...] = ()
     alert_source_status: SourceStatus = SourceStatus.UNAVAILABLE
     alerts_last_success: datetime | None = None
+    outlooks_by_basin: dict[Basin, BasinOutlook] = field(default_factory=dict)
 
     @property
     def storms(self) -> tuple[StormRecord, ...]:
@@ -114,6 +135,10 @@ class CoordinatorData:
             (storm for storm in self.storms if storm.storm_id == storm_id), None
         )
 
+    def outlook_for(self, basin: Basin) -> BasinOutlook:
+        """Return one basin outlook, including explicit unavailable state."""
+        return self.outlooks_by_basin.get(basin, BasinOutlook())
+
     def as_diagnostics(self) -> dict[str, Any]:
         """Return a compact, public-data-only diagnostic summary."""
         return {
@@ -131,6 +156,18 @@ class CoordinatorData:
             ),
             "alert_count": len(self.alerts),
             "alert_types": sorted({alert.event for alert in self.alerts}),
+            "outlooks": {
+                basin.value: {
+                    "source_status": self.outlook_for(basin).source_status,
+                    "area_count": len(self.outlook_for(basin).areas),
+                    "issued_at": (
+                        self.outlook_for(basin).issued_at.isoformat()
+                        if self.outlook_for(basin).issued_at
+                        else None
+                    ),
+                }
+                for basin in self.selected_basins
+            },
             "storm_ids": sorted(self.storm_ids),
             "counts": {
                 basin.value: len(self.storms_for(basin))

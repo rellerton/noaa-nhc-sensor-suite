@@ -34,3 +34,18 @@ def mock_nws_point_alerts():
         new=AsyncMock(return_value={"type": "FeatureCollection", "features": []}),
     ):
         yield
+
+
+@pytest.fixture(autouse=True)
+def mock_nhc_outlooks():
+    """Prevent tests from polling live NHC basin outlook endpoints."""
+    with patch(
+        "custom_components.noaa_nhc.api.NHCClient.async_fetch_outlook",
+        new=AsyncMock(
+            return_value={
+                "metadata": {"two_issue_date_time_str": "202608251200"},
+                "disturbances": {"7d": []},
+            }
+        ),
+    ):
+        yield

@@ -50,10 +50,11 @@ async def test_setup_unload_reload_without_duplicates(hass, load_fixture) -> Non
             item.unique_id
             for item in er.async_entries_for_config_entry(registry, entry.entry_id)
         }
-        assert len(original_ids) == 33
+        assert len(original_ids) == 36
         assert "noaa_nhc_basin_al_active_count" in original_ids
         assert "noaa_nhc_basin_ep_active_count" in original_ids
         assert "noaa_nhc_basin_cp_active_count" in original_ids
+        assert "noaa_nhc_basin_al_potential_areas" in original_ids
         assert "noaa_nhc_storm_al052026_status" in original_ids
         assert "noaa_nhc_storm_ep092026_status" in original_ids
         assert "noaa_nhc_storm_cp022026_status" in original_ids

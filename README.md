@@ -23,7 +23,8 @@ The initial core provides:
 - One efficient coordinator polling NHC CurrentStorms JSON every 30 minutes.
 - Tolerant, typed normalization of upstream strings, numbers, nulls, and nested
   product links.
-- Per-basin active count, activity, and nearest-storm entities.
+- Per-basin active count, activity, nearest-storm, and official seven-day
+  potential-development-area count entities.
 - Stable per-storm devices and scalar entities keyed by official storm ID.
 - Proper upstream failure/unavailability behavior without false all-clear
   states.
@@ -35,10 +36,13 @@ The initial core provides:
 - On-demand, bounded in-memory caching of a selected official per-storm graphic:
   forecast cone, cone with watches/warnings, or current wind field where the
   current NHC graphics page provides it.
+- Compact NHC Graphical Tropical Weather Outlook risk/location summaries and
+  authenticated on-demand cached basin outlook graphics, without retaining raw
+  geometry or image bytes in Recorder.
 
-Advanced official GIS products and basin outlook imagery remain planned
-milestones. Basin activity and storm proximity are not a location-specific
-watch, warning, or threat.
+Potential development areas are not active named storms and are not
+location-specific watches or warnings. Basin activity and storm proximity also
+do not imply a location-specific watch, warning, or threat.
 
 ## Reference location and local alerts
 
@@ -58,7 +62,7 @@ extreme wind watches/warnings. Source failure never becomes a false clear state.
 The backend does not require a custom card. The independent optional companion
 is developed locally at
 `C:\Users\ryane\Documents\Codex\lovelace-noaa-nhc-card` and requires integration
-version 0.2.0 or newer. When publication is separately authorized, both project
+version 0.3.0 or newer. When publication is separately authorized, both project
 READMEs must link to the final public repositories and include real screenshots
 and HACS installation examples.
 

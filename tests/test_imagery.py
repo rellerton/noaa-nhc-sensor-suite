@@ -18,10 +18,17 @@ from custom_components.noaa_nhc.const import (
 from custom_components.noaa_nhc.imagery import (
     NHCImageCache,
     NHCImageError,
+    NHCOutlookImageCache,
     discover_image_url,
     discover_refresh_url,
 )
-from custom_components.noaa_nhc.models import Basin, ProductLinks, StormRecord
+from custom_components.noaa_nhc.models import (
+    Basin,
+    BasinOutlook,
+    ProductLinks,
+    SourceStatus,
+    StormRecord,
+)
 
 GRAPHICS_PAGE = "https://www.nhc.noaa.gov/graphics_ep4.shtml"
 REFRESH_PAGE = (
@@ -182,3 +189,20 @@ async def test_multiple_storms_have_independent_cache_entries() -> None:
     )
     assert cache.info("ep092026").content == b"nine"
     assert cache.info("ep102026").content == b"ten"
+
+
+async def test_outlook_image_cache_expiry_and_last_good() -> None:
+    client = Mock()
+    client.async_fetch_image = AsyncMock(
+        side_effect=[(b"outlook", "image/png"), NHCClientError("timeout")]
+    )
+    cache = NHCOutlookImageCache(client)
+    outlook = BasinOutlook(
+        image_url="https://www.nhc.noaa.gov/xgtwo/xgtwo_atl_7d0.png",
+        source_status=SourceStatus.FRESH,
+    )
+    first = await cache.async_get(Basin.ATLANTIC, outlook)
+    first.fetched_at -= IMAGE_CACHE_TTL + timedelta(seconds=1)
+    stale = await cache.async_get(Basin.ATLANTIC, outlook)
+    assert stale.content == b"outlook"
+    assert stale.stale

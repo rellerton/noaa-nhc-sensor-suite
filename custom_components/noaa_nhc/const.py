@@ -8,7 +8,7 @@ DOMAIN = "noaa_nhc"
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 PRESENTATION_CONTRACT_VERSION = 1
-INTEGRATION_VERSION = "0.2.0"
+INTEGRATION_VERSION = "0.3.0"
 
 CONF_BASINS = "basins"
 CONF_LOCATION = "location"
@@ -21,6 +21,16 @@ SUPPORTED_BASINS = ("al", "ep", "cp")
 
 CURRENT_STORMS_URL = "https://www.nhc.noaa.gov/CurrentStorms.json"
 NWS_ALERTS_URL = "https://api.weather.gov/alerts/active"
+OUTLOOK_URLS = {
+    "al": "https://www.nhc.noaa.gov/xgtwo/xgtwo_atl.json",
+    "ep": "https://www.nhc.noaa.gov/xgtwo/xgtwo_pac.json",
+    "cp": "https://www.nhc.noaa.gov/xgtwo/xgtwo_cpac.json",
+}
+OUTLOOK_IMAGE_URLS = {
+    "al": "https://www.nhc.noaa.gov/xgtwo/xgtwo_atl_7d0.png",
+    "ep": "https://www.nhc.noaa.gov/xgtwo/xgtwo_pac_7d0.png",
+    "cp": "https://www.nhc.noaa.gov/xgtwo/xgtwo_cpac_7d0.png",
+}
 REQUEST_TIMEOUT_SECONDS = 20
 UPDATE_INTERVAL = timedelta(minutes=30)
 USER_AGENT = "NOAA-NHC-Sensor-Suite/0.2 Home-Assistant"
