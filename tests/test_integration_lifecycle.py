@@ -59,6 +59,17 @@ async def test_setup_unload_reload_without_duplicates(hass, load_fixture) -> Non
         assert "noaa_nhc_storm_ep092026_status" in original_ids
         assert "noaa_nhc_storm_cp022026_status" in original_ids
 
+        status_entity_id = registry.async_get_entity_id(
+            "sensor", DOMAIN, "noaa_nhc_storm_al052026_status"
+        )
+        assert status_entity_id is not None
+        status = hass.states.get(status_entity_id)
+        assert status is not None
+        assert "latitude" not in status.attributes
+        assert "longitude" not in status.attributes
+        assert status.attributes["storm_latitude"] == 25.0
+        assert status.attributes["storm_longitude"] == -70.0
+
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
         assert await hass.config_entries.async_setup(entry.entry_id)

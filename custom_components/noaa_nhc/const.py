@@ -8,7 +8,7 @@ DOMAIN = "noaa_nhc"
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 PRESENTATION_CONTRACT_VERSION = 1
-INTEGRATION_VERSION = "0.3.0"
+INTEGRATION_VERSION = "0.3.1"
 
 CONF_BASINS = "basins"
 CONF_LOCATION = "location"
@@ -50,8 +50,8 @@ MAX_IMAGE_BYTES = 6 * 1024 * 1024
 
 ATTR_OFFICIAL_ID = "official_id"
 ATTR_ADVISORY_NUMBER = "advisory_number"
-ATTR_LATITUDE = "latitude"
-ATTR_LONGITUDE = "longitude"
+ATTR_STORM_LATITUDE = "storm_latitude"
+ATTR_STORM_LONGITUDE = "storm_longitude"
 ATTR_MOVEMENT_DIRECTION = "movement_direction"
 ATTR_PUBLIC_ADVISORY_URL = "public_advisory_url"
 ATTR_FORECAST_DISCUSSION_URL = "forecast_discussion_url"

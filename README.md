@@ -26,6 +26,10 @@ The initial core provides:
 - Per-basin active count, activity, nearest-storm, and official seven-day
   potential-development-area count entities.
 - Stable per-storm devices and scalar entities keyed by official storm ID.
+- Compact coordinates remain available as `storm_latitude` and
+  `storm_longitude` attributes. They deliberately avoid Home Assistant's
+  reserved `latitude`/`longitude` pair so storm sensors do not appear as
+  movable locations on the default Map dashboard.
 - Proper upstream failure/unavailability behavior without false all-clear
   states.
 - Privacy-filtered diagnostics and dynamic entity-registry cleanup.
