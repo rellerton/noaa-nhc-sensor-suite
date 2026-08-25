@@ -1,0 +1,46 @@
+{
+  "title": "NOAA NHC Sensor Suite",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure NOAA NHC Sensor Suite",
+        "description": "Choose one or more official NHC/CPHC basins and the location used for distance and bearing calculations.",
+        "data": {
+          "basins": "Storm basins",
+          "location": "Reference location"
+        },
+        "data_description": {
+          "basins": "Select Atlantic, Eastern Pacific, Central Pacific, or any combination.",
+          "location": "Defaults to Home Assistant's configured location. Your coordinates are not sent to NHC."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to retrieve the official NHC current-storms product.",
+      "invalid_config": "Select at least one basin and a valid location."
+    },
+    "abort": {
+      "already_configured": "NOAA NHC Sensor Suite is already configured. Use Configure to change basins or location."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "NOAA NHC Sensor Suite options",
+        "description": "Add or remove basins and change the distance-reference location. Deselected basin entities are removed during reload.",
+        "data": {
+          "basins": "Storm basins",
+          "location": "Reference location"
+        },
+        "data_description": {
+          "basins": "Select one or more basins.",
+          "location": "Used only for local distance and bearing calculations."
+        }
+      }
+    },
+    "error": {
+      "invalid_config": "Select at least one basin and a valid location."
+    }
+  }
+}
+

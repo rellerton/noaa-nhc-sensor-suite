@@ -1,0 +1,71 @@
+{
+  "activeStorms": [
+    {
+      "id": "al052026",
+      "binNumber": "AT2",
+      "name": "Alpha",
+      "classification": "HU",
+      "intensity": "90",
+      "pressure": "970",
+      "latitude": "25.0N",
+      "longitude": "70.0W",
+      "latitudeNumeric": 25.0,
+      "longitudeNumeric": -70.0,
+      "movementDir": 315,
+      "movementSpeed": 12,
+      "lastUpdate": "2026-08-25T12:00:00.000Z",
+      "publicAdvisory": {
+        "advNum": "012A",
+        "issuance": "2026-08-25T12:00:00.000Z",
+        "url": "https://www.nhc.noaa.gov/text/MIATCPAT2.shtml"
+      },
+      "forecastDiscussion": {
+        "url": "https://www.nhc.noaa.gov/text/MIATCDAT2.shtml"
+      },
+      "forecastGraphics": {
+        "url": "https://www.nhc.noaa.gov/graphics_at2.shtml"
+      }
+    },
+    {
+      "id": "ep092026",
+      "binNumber": "EP4",
+      "name": "Beta",
+      "classification": "STS",
+      "intensity": 45,
+      "pressure": null,
+      "latitude": "15.5N",
+      "longitude": "119.5W",
+      "movementDir": "bad",
+      "movementSpeed": "8",
+      "lastUpdate": "2026-08-25T09:00:00.000Z",
+      "publicAdvisory": null,
+      "forecastDiscussion": {},
+      "forecastGraphics": null
+    },
+    {
+      "id": "cp022026",
+      "binNumber": "CP3",
+      "name": "Gamma",
+      "classification": "PTC",
+      "intensity": "30",
+      "pressure": "1006",
+      "latitude_numeric": 16.3,
+      "longitude_numeric": -164.1,
+      "movementDir": 280,
+      "movementSpeed": 14,
+      "lastUpdate": "not-a-date",
+      "publicAdvisory": {
+        "advNum": "020",
+        "issuance": "2026-08-25T09:00:00Z",
+        "url": "http://example.invalid/not-accepted"
+      }
+    },
+    {
+      "id": "wp012026",
+      "name": "Out of contract",
+      "classification": "TY"
+    },
+    "not-an-object"
+  ]
+}
+
