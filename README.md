@@ -28,10 +28,56 @@ The initial core provides:
 - Proper upstream failure/unavailability behavior without false all-clear
   states.
 - Privacy-filtered diagnostics and dynamic entity-registry cleanup.
+- A compact authenticated presentation contract (`noaa_nhc/presentation`,
+  contract version 1) for optional cards without entity-ID discovery.
+- Point-filtered official NWS tropical watch/warning state with distinct
+  `clear`, `active`, `stale`, and `unavailable` semantics.
+- On-demand, bounded in-memory caching of a selected official per-storm graphic:
+  forecast cone, cone with watches/warnings, or current wind field where the
+  current NHC graphics page provides it.
 
-Location-specific NWS alerts, outlook image entities, and advanced official GIS
-products are planned milestones. Basin activity is not a location-specific
+Advanced official GIS products and basin outlook imagery remain planned
+milestones. Basin activity and storm proximity are not a location-specific
 watch, warning, or threat.
+
+## Reference location and local alerts
+
+The initial reference location defaults to Home Assistant's configured home
+location. If the integration options contain an override, that override wins
+for distance, bearing, and the official NWS point-alert request. Coordinates are
+sent to `api.weather.gov` only to request alerts active at that point; they are
+never sent to NHC, included in the presentation contract, or exposed by
+diagnostics.
+
+The local alert allowlist is limited to the authoritative NWS alert types for
+hurricane, tropical storm, storm surge, typhoon, hurricane-force wind, and
+extreme wind watches/warnings. Source failure never becomes a false clear state.
+
+## Optional Lovelace card
+
+The backend does not require a custom card. The independent optional companion
+is developed locally at
+`C:\Users\ryane\Documents\Codex\lovelace-noaa-nhc-card` and requires integration
+version 0.2.0 or newer. When publication is separately authorized, both project
+READMEs must link to the final public repositories and include real screenshots
+and HACS installation examples.
+
+The presentation contract contains configured basin summaries, every active
+official storm ID, compact facts and official links, source freshness, local
+alert semantics, and short-lived signed image URLs. It intentionally omits
+private coordinates, entity IDs, raw source JSON, image bytes, and GIS payloads.
+
+## Official storm imagery
+
+`CurrentStorms.json` supplies each storm's current `forecastGraphics.url`.
+That slot-based page is used only for discovery; identity always remains the
+official storm ID. On demand, the integration follows the page's current
+timestamped refresh link and accepts only HTTPS images hosted by
+`www.nhc.noaa.gov` whose path embeds that official storm ID. Images are capped
+at 6 MiB, cached in memory for 30 minutes, never recorded as attributes, and
+served through a signed authenticated endpoint. An expired cache is refreshed;
+if refresh fails, a last-good image is served as explicitly stale. If no product
+exists, the optional card hides the image and continues rendering the storm.
 
 ## Data source
 

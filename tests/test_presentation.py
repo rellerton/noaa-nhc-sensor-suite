@@ -1,0 +1,65 @@
+"""Versioned optional-card presentation contract tests."""
+
+from __future__ import annotations
+
+from unittest.mock import patch
+
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.noaa_nhc.const import (
+    CONF_BASINS,
+    CONF_IMAGE_TYPE,
+    CONF_LATITUDE,
+    CONF_LONGITUDE,
+    DEFAULT_IMAGE_TYPE,
+    DOMAIN,
+)
+
+
+async def test_websocket_contract_is_dynamic_bounded_and_private(
+    hass, hass_ws_client, load_fixture
+) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=DOMAIN,
+        data={
+            CONF_BASINS: ["al", "ep", "cp"],
+            CONF_LATITUDE: 28.0,
+            CONF_LONGITUDE: -81.0,
+            CONF_IMAGE_TYPE: DEFAULT_IMAGE_TYPE,
+        },
+        version=2,
+        minor_version=1,
+    )
+    entry.add_to_hass(hass)
+    with patch(
+        "custom_components.noaa_nhc.api.NHCClient.async_fetch_current_storms",
+        return_value=load_fixture("mixed_basins.json"),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/presentation"})
+    response = await client.receive_json()
+    assert response["success"]
+    result = response["result"]
+    assert result["contract_version"] == 1
+    assert [basin["id"] for basin in result["basins"]] == ["al", "cp", "ep"]
+    assert {storm["id"] for storm in result["storms"]} == {
+        "al052026",
+        "ep092026",
+        "cp022026",
+    }
+    assert result["local_alerts"]["state"] == "clear"
+    assert not result["semantics"]["basin_activity_is_local_alert"]
+    assert not result["semantics"]["proximity_is_local_alert"]
+    assert all(
+        storm["image"] is None or "authSig=" in storm["image"]["url"]
+        for storm in result["storms"]
+    )
+    serialized = repr(result).lower()
+    assert "entity_id" not in serialized
+    assert "latitude" not in serialized
+    assert "longitude" not in serialized
+    assert "activestorms" not in serialized

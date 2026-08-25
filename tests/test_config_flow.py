@@ -8,7 +8,15 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
 from homeassistant.data_entry_flow import FlowResultType
 
-from custom_components.noaa_nhc.const import CONF_BASINS, CONF_LOCATION, DOMAIN
+from custom_components.noaa_nhc.config_flow import _normalize
+from custom_components.noaa_nhc.const import (
+    CONF_BASINS,
+    CONF_IMAGE_TYPE,
+    CONF_LOCATION,
+    DEFAULT_IMAGE_TYPE,
+    DOMAIN,
+    IMAGE_TYPE_WIND_FIELD,
+)
 
 
 async def test_user_flow_multi_basin(hass) -> None:
@@ -32,6 +40,7 @@ async def test_user_flow_multi_basin(hass) -> None:
         CONF_BASINS: ["al", "ep"],
         CONF_LATITUDE: 28.0,
         CONF_LONGITUDE: -81.0,
+        CONF_IMAGE_TYPE: DEFAULT_IMAGE_TYPE,
     }
 
 
@@ -69,3 +78,14 @@ async def test_user_flow_requires_a_basin(hass) -> None:
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "invalid_config"}
+
+
+def test_image_type_is_an_options_contract() -> None:
+    normalized = _normalize(
+        {
+            CONF_BASINS: ["ep"],
+            CONF_LOCATION: {"latitude": 20.0, "longitude": -120.0},
+            CONF_IMAGE_TYPE: IMAGE_TYPE_WIND_FIELD,
+        }
+    )
+    assert normalized[CONF_IMAGE_TYPE] == IMAGE_TYPE_WIND_FIELD

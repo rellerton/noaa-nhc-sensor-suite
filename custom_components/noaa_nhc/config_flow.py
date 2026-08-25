@@ -17,12 +17,15 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import NHCClient, NHCClientError
 from .const import (
     CONF_BASINS,
+    CONF_IMAGE_TYPE,
     CONF_LATITUDE,
     CONF_LOCATION,
     CONF_LONGITUDE,
     DEFAULT_BASINS,
+    DEFAULT_IMAGE_TYPE,
     DOMAIN,
     SUPPORTED_BASINS,
+    SUPPORTED_IMAGE_TYPES,
 )
 from .models import Basin
 from .parser import NHCParseError, parse_current_storms
@@ -33,6 +36,15 @@ _BASIN_OPTIONS = [
     {"value": Basin.CENTRAL_PACIFIC.value, "label": "Central Pacific"},
 ]
 
+_IMAGE_OPTIONS = [
+    {"value": "forecast_cone", "label": "Forecast cone"},
+    {
+        "value": "cone_watches_warnings",
+        "label": "Cone with watches/warnings",
+    },
+    {"value": "wind_field", "label": "Current wind field"},
+]
+
 
 def _schema(hass, values: dict[str, Any]) -> vol.Schema:
     location = values.get(CONF_LOCATION) or {
@@ -40,6 +52,7 @@ def _schema(hass, values: dict[str, Any]) -> vol.Schema:
         "longitude": values.get(CONF_LONGITUDE, hass.config.longitude),
     }
     basins = values.get(CONF_BASINS, DEFAULT_BASINS)
+    image_type = values.get(CONF_IMAGE_TYPE, DEFAULT_IMAGE_TYPE)
     return vol.Schema(
         {
             vol.Required(CONF_BASINS, default=basins): selector.SelectSelector(
@@ -50,6 +63,12 @@ def _schema(hass, values: dict[str, Any]) -> vol.Schema:
                 )
             ),
             vol.Required(CONF_LOCATION, default=location): selector.LocationSelector(),
+            vol.Required(CONF_IMAGE_TYPE, default=image_type): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=_IMAGE_OPTIONS,
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            ),
         }
     )
 
@@ -65,10 +84,14 @@ def _normalize(user_input: dict[str, Any]) -> dict[str, Any]:
     if not basins:
         raise vol.Invalid("At least one basin must be selected")
     location = user_input.get(CONF_LOCATION) or {}
+    image_type = str(user_input.get(CONF_IMAGE_TYPE, DEFAULT_IMAGE_TYPE))
+    if image_type not in SUPPORTED_IMAGE_TYPES:
+        raise vol.Invalid("Unsupported image type")
     return {
         CONF_BASINS: basins,
         CONF_LATITUDE: float(location["latitude"]),
         CONF_LONGITUDE: float(location["longitude"]),
+        CONF_IMAGE_TYPE: image_type,
     }
 
 

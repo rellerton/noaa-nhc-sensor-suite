@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from .alerts import NWSAlertParseError, parse_tropical_alerts
 from .api import NHCClient, NHCClientError
 from .const import DOMAIN, UPDATE_INTERVAL
-from .models import Basin, CoordinatorData
+from .imagery import NHCImageCache
+from .models import AlertRecord, Basin, CoordinatorData, SourceStatus
 from .parser import NHCParseError, parse_current_storms
 
 _LOGGER = logging.getLogger(__name__)
@@ -28,6 +31,7 @@ class NHCDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         selected_basins: frozenset[Basin],
         latitude: float,
         longitude: float,
+        image_type: str,
     ) -> None:
         super().__init__(
             hass,
@@ -40,21 +44,57 @@ class NHCDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self.selected_basins = selected_basins
         self.latitude = latitude
         self.longitude = longitude
+        self.image_cache = NHCImageCache(client, image_type)
         self.last_attempt: datetime | None = None
         self.last_success: datetime | None = None
+        self.alerts_last_success: datetime | None = None
+        self._last_good_alerts: tuple[AlertRecord, ...] | None = None
 
     async def _async_update_data(self) -> CoordinatorData:
         self.last_attempt = datetime.now(UTC)
+        alert_status = SourceStatus.FRESH
         try:
-            payload = await self.client.async_fetch_current_storms()
+            alert_payload = await self.client.async_fetch_point_alerts(
+                self.latitude, self.longitude
+            )
+            alerts = parse_tropical_alerts(alert_payload)
+        except (NHCClientError, NWSAlertParseError):
+            if self._last_good_alerts is None:
+                alerts = ()
+                alert_status = SourceStatus.UNAVAILABLE
+            else:
+                alerts = self._last_good_alerts
+                alert_status = SourceStatus.STALE
+        else:
+            self._last_good_alerts = alerts
+            self.alerts_last_success = self.last_attempt
+
+        try:
+            storm_payload = await self.client.async_fetch_current_storms()
             data = parse_current_storms(
-                payload,
+                storm_payload,
                 self.selected_basins,
                 self.latitude,
                 self.longitude,
                 fetched_at=self.last_attempt,
             )
         except (NHCClientError, NHCParseError) as err:
-            raise UpdateFailed(str(err)) from err
+            if self.data is None:
+                raise UpdateFailed(str(err)) from err
+            return replace(
+                self.data,
+                fetched_at=self.last_attempt,
+                storm_source_status=SourceStatus.STALE,
+                alerts=alerts,
+                alert_source_status=alert_status,
+                alerts_last_success=self.alerts_last_success,
+            )
         self.last_success = self.last_attempt
-        return data
+        self.image_cache.prune(data.storm_ids)
+        return replace(
+            data,
+            storm_source_status=SourceStatus.FRESH,
+            alerts=alerts,
+            alert_source_status=alert_status,
+            alerts_last_success=self.alerts_last_success,
+        )

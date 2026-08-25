@@ -7,7 +7,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import NHCDataUpdateCoordinator
-from .models import Basin, StormRecord
+from .models import Basin, SourceStatus, StormRecord
 
 
 class NHCEntity(CoordinatorEntity[NHCDataUpdateCoordinator]):
@@ -29,6 +29,14 @@ class NHCBasinEntity(NHCEntity):
             model="Tropical Cyclone Basin",
         )
 
+    @property
+    def available(self) -> bool:
+        """Mark basin facts unavailable when only stale storm data remains."""
+        return (
+            super().available
+            and self.coordinator.data.storm_source_status is SourceStatus.FRESH
+        )
+
 
 class NHCStormEntity(NHCEntity):
     """Base entity attached to one official active storm."""
@@ -48,7 +56,11 @@ class NHCStormEntity(NHCEntity):
     @property
     def available(self) -> bool:
         """Require both a successful coordinator and an active storm."""
-        return super().available and self.storm is not None
+        return (
+            super().available
+            and self.coordinator.data.storm_source_status is SourceStatus.FRESH
+            and self.storm is not None
+        )
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -62,4 +74,3 @@ class NHCStormEntity(NHCEntity):
             model="Active Tropical Cyclone",
             via_device=(DOMAIN, f"basin_{self.basin.value}"),
         )
-

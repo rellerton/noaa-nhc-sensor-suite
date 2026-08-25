@@ -34,6 +34,27 @@ class ProductLinks:
     forecast_graphics: str | None = None
 
 
+class SourceStatus(StrEnum):
+    """Freshness state for one independently fetched official source."""
+
+    FRESH = "fresh"
+    STALE = "stale"
+    UNAVAILABLE = "unavailable"
+
+
+@dataclass(frozen=True, slots=True)
+class AlertRecord:
+    """Compact point-filtered NWS tropical alert."""
+
+    identifier: str
+    event: str
+    severity: str | None
+    effective: datetime | None
+    expires: datetime | None
+    url: str | None
+    area: str | None
+
+
 @dataclass(frozen=True, slots=True)
 class StormRecord:
     """Normalized active tropical-cyclone record."""
@@ -64,6 +85,10 @@ class CoordinatorData:
     source_updated_at: datetime | None
     selected_basins: frozenset[Basin]
     storms_by_basin: dict[Basin, tuple[StormRecord, ...]]
+    storm_source_status: SourceStatus = SourceStatus.FRESH
+    alerts: tuple[AlertRecord, ...] = ()
+    alert_source_status: SourceStatus = SourceStatus.UNAVAILABLE
+    alerts_last_success: datetime | None = None
 
     @property
     def storms(self) -> tuple[StormRecord, ...]:
@@ -97,6 +122,15 @@ class CoordinatorData:
                 self.source_updated_at.isoformat() if self.source_updated_at else None
             ),
             "selected_basins": sorted(self.selected_basins),
+            "storm_source_status": self.storm_source_status,
+            "alert_source_status": self.alert_source_status,
+            "alerts_last_success": (
+                self.alerts_last_success.isoformat()
+                if self.alerts_last_success
+                else None
+            ),
+            "alert_count": len(self.alerts),
+            "alert_types": sorted({alert.event for alert in self.alerts}),
             "storm_ids": sorted(self.storm_ids),
             "counts": {
                 basin.value: len(self.storms_for(basin))

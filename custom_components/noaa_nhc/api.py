@@ -6,7 +6,12 @@ from typing import Any
 
 import aiohttp
 
-from .const import CURRENT_STORMS_URL, REQUEST_TIMEOUT_SECONDS, USER_AGENT
+from .const import (
+    CURRENT_STORMS_URL,
+    NWS_ALERTS_URL,
+    REQUEST_TIMEOUT_SECONDS,
+    USER_AGENT,
+)
 
 
 class NHCClientError(Exception):
@@ -37,3 +42,68 @@ class NHCClient:
         if not isinstance(data, dict):
             raise NHCClientError("NHC current-storms response was not an object")
         return data
+
+    async def async_fetch_point_alerts(
+        self, latitude: float, longitude: float
+    ) -> dict[str, Any]:
+        """Fetch NWS active alerts already filtered to the reference point."""
+        timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT_SECONDS)
+        try:
+            async with self._session.get(
+                NWS_ALERTS_URL,
+                params={"point": f"{latitude:.4f},{longitude:.4f}"},
+                headers={
+                    "User-Agent": USER_AGENT,
+                    "Accept": "application/geo+json",
+                },
+                timeout=timeout,
+            ) as response:
+                response.raise_for_status()
+                data = await response.json(content_type=None)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            raise NHCClientError(f"Unable to retrieve NWS point alerts: {err}") from err
+        if not isinstance(data, dict):
+            raise NHCClientError("NWS point-alert response was not an object")
+        return data
+
+    async def async_fetch_text(self, url: str) -> str:
+        """Fetch a small official NHC HTML page for image discovery."""
+        timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT_SECONDS)
+        try:
+            async with self._session.get(
+                url,
+                headers={"User-Agent": USER_AGENT, "Accept": "text/html"},
+                timeout=timeout,
+            ) as response:
+                response.raise_for_status()
+                return await response.text()
+        except (aiohttp.ClientError, TimeoutError, UnicodeError) as err:
+            raise NHCClientError(
+                f"Unable to retrieve NHC graphics page: {err}"
+            ) from err
+
+    async def async_fetch_image(self, url: str, max_bytes: int) -> tuple[bytes, str]:
+        """Fetch one bounded official image."""
+        timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT_SECONDS)
+        try:
+            async with self._session.get(
+                url,
+                headers={"User-Agent": USER_AGENT, "Accept": "image/*"},
+                timeout=timeout,
+            ) as response:
+                response.raise_for_status()
+                content_type = response.headers.get("Content-Type", "").split(";", 1)[0]
+                if content_type not in {"image/png", "image/jpeg", "image/gif"}:
+                    raise NHCClientError(
+                        "NHC graphics response was not a supported image"
+                    )
+                if response.content_length and response.content_length > max_bytes:
+                    raise NHCClientError(
+                        "NHC graphics response exceeded the size limit"
+                    )
+                content = await response.read()
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise NHCClientError(f"Unable to retrieve NHC graphic: {err}") from err
+        if len(content) > max_bytes:
+            raise NHCClientError("NHC graphics response exceeded the size limit")
+        return content, content_type

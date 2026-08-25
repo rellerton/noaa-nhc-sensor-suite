@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any
+from typing import Any, ClassVar
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -37,7 +37,7 @@ from .const import (
 from .coordinator import NHCDataUpdateCoordinator
 from .entity import NHCBasinEntity, NHCEntity, NHCStormEntity
 from .lifecycle import async_reconcile_registries
-from .models import Basin, StormRecord
+from .models import Basin, SourceStatus, StormRecord
 
 
 async def async_setup_entry(
@@ -47,7 +47,10 @@ async def async_setup_entry(
 ) -> None:
     """Set up basin summaries and dynamically managed storm sensors."""
     coordinator = entry.runtime_data
-    basin_entities: list[SensorEntity] = [NHCSourceUpdateSensor(coordinator)]
+    basin_entities: list[SensorEntity] = [
+        NHCSourceUpdateSensor(coordinator),
+        NHCLocalAlertStatusSensor(coordinator),
+    ]
     for basin in sorted(coordinator.selected_basins, key=lambda item: item.value):
         basin_entities.extend(
             (
@@ -69,7 +72,7 @@ async def async_setup_entry(
     def _handle_update() -> None:
         # Coordinator callbacks also run after failed updates. Never infer a
         # dissipated storm or remove registry entries from a source failure.
-        if not coordinator.last_update_success:
+        if coordinator.data.storm_source_status is not SourceStatus.FRESH:
             return
         current_ids = coordinator.data.storm_ids
         new_ids = current_ids - storm_entities.keys()
@@ -143,6 +146,63 @@ class NHCSourceUpdateSensor(NHCEntity, SensorEntity):
                 else None
             ),
             "selected_basins": sorted(self.coordinator.data.selected_basins),
+            "storm_source_status": self.coordinator.data.storm_source_status.value,
+            "alert_source_status": self.coordinator.data.alert_source_status.value,
+        }
+
+
+class NHCLocalAlertStatusSensor(NHCEntity, SensorEntity):
+    """Distinguish clear, active, stale, and unavailable point-alert states."""
+
+    _attr_name = "Local tropical alert status"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options: ClassVar[list[str]] = [
+        "clear",
+        "active",
+        "stale",
+        "unavailable",
+    ]
+    _attr_icon = "mdi:shield-alert-outline"
+    _attr_unique_id = "noaa_nhc_local_tropical_alert_status"
+    _attr_device_info = DeviceInfo(
+        identifiers={(DOMAIN, "source")},
+        name="NOAA NHC Sensor Suite",
+        manufacturer="NOAA/NHC and NWS data",
+        model="Cloud Data Service",
+    )
+
+    @property
+    def native_value(self) -> str:
+        data = self.coordinator.data
+        if data.alert_source_status is SourceStatus.FRESH:
+            return "active" if data.alerts else "clear"
+        return data.alert_source_status.value
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        alerts = []
+        for alert in self.coordinator.data.alerts:
+            alerts.append(
+                {
+                    "identifier": alert.identifier,
+                    "event": alert.event,
+                    "severity": alert.severity,
+                    "effective": (
+                        alert.effective.isoformat() if alert.effective else None
+                    ),
+                    "expires": alert.expires.isoformat() if alert.expires else None,
+                    "official_url": alert.url,
+                    "affected_area": alert.area[:300] if alert.area else None,
+                }
+            )
+        return {
+            "alerts": alerts,
+            "last_success": (
+                self.coordinator.data.alerts_last_success.isoformat()
+                if self.coordinator.data.alerts_last_success
+                else None
+            ),
+            "location_source": "integration reference location",
         }
 
 

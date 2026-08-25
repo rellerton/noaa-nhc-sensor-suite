@@ -5,8 +5,9 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, Mock
 
 from custom_components.noaa_nhc.api import NHCClientError
+from custom_components.noaa_nhc.const import DEFAULT_IMAGE_TYPE
 from custom_components.noaa_nhc.coordinator import NHCDataUpdateCoordinator
-from custom_components.noaa_nhc.models import Basin
+from custom_components.noaa_nhc.models import Basin, SourceStatus
 
 
 async def test_error_retains_last_good_data(hass, load_fixture) -> None:
@@ -19,6 +20,9 @@ async def test_error_retains_last_good_data(hass, load_fixture) -> None:
             {"activeStorms": []},
         ]
     )
+    client.async_fetch_point_alerts = AsyncMock(
+        return_value={"type": "FeatureCollection", "features": []}
+    )
     coordinator = NHCDataUpdateCoordinator(
         hass,
         entry,
@@ -26,6 +30,7 @@ async def test_error_retains_last_good_data(hass, load_fixture) -> None:
         frozenset({Basin.ATLANTIC}),
         28.0,
         -81.0,
+        DEFAULT_IMAGE_TYPE,
     )
 
     await coordinator.async_refresh()
@@ -34,8 +39,9 @@ async def test_error_retains_last_good_data(hass, load_fixture) -> None:
     assert first_data.storm_ids == frozenset({"al052026"})
 
     await coordinator.async_refresh()
-    assert not coordinator.last_update_success
-    assert coordinator.data is first_data
+    assert coordinator.last_update_success
+    assert coordinator.data.storm_ids == first_data.storm_ids
+    assert coordinator.data.storm_source_status is SourceStatus.STALE
 
     await coordinator.async_refresh()
     assert coordinator.last_update_success
@@ -47,14 +53,64 @@ async def test_malformed_response_is_update_failure(hass) -> None:
     entry = Mock(entry_id="test-entry")
     client = Mock()
     client.async_fetch_current_storms = AsyncMock(return_value={"wrong": []})
+    client.async_fetch_point_alerts = AsyncMock(
+        return_value={"type": "FeatureCollection", "features": []}
+    )
     coordinator = NHCDataUpdateCoordinator(
         hass,
         entry,
         client,
         frozenset({Basin.ATLANTIC}),
         0,
+        DEFAULT_IMAGE_TYPE,
         0,
     )
     await coordinator.async_refresh()
     assert not coordinator.last_update_success
 
+
+async def test_alert_unavailable_active_then_stale(hass) -> None:
+    entry = Mock(entry_id="test-entry")
+    client = Mock()
+    client.async_fetch_current_storms = AsyncMock(
+        return_value={"activeStorms": []}
+    )
+    alert = {
+        "id": "https://api.weather.gov/alerts/test",
+        "properties": {
+            "id": "urn:oid:test",
+            "event": "Hurricane Warning",
+            "severity": "Extreme",
+            "effective": "2026-08-25T09:00:00Z",
+            "expires": "2026-08-25T15:00:00Z",
+            "areaDesc": "Synthetic test area",
+        },
+    }
+    client.async_fetch_point_alerts = AsyncMock(
+        side_effect=[
+            NHCClientError("offline"),
+            {"features": [alert]},
+            NHCClientError("offline"),
+        ]
+    )
+    coordinator = NHCDataUpdateCoordinator(
+        hass,
+        entry,
+        client,
+        frozenset({Basin.ATLANTIC}),
+        28,
+        -81,
+        DEFAULT_IMAGE_TYPE,
+    )
+
+    await coordinator.async_refresh()
+    assert coordinator.data.alert_source_status is SourceStatus.UNAVAILABLE
+    assert coordinator.data.alerts == ()
+
+    await coordinator.async_refresh()
+    assert coordinator.data.alert_source_status is SourceStatus.FRESH
+    assert coordinator.data.alerts[0].event == "Hurricane Warning"
+
+    await coordinator.async_refresh()
+    assert coordinator.data.alert_source_status is SourceStatus.STALE
+    assert coordinator.data.alerts[0].event == "Hurricane Warning"

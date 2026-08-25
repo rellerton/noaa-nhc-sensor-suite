@@ -7,11 +7,13 @@
         "description": "Choose one or more official NHC/CPHC basins and the location used for distance and bearing calculations.",
         "data": {
           "basins": "Storm basins",
-          "location": "Reference location"
+          "location": "Reference location",
+          "image_type": "Storm image type"
         },
         "data_description": {
           "basins": "Select Atlantic, Eastern Pacific, Central Pacific, or any combination.",
-          "location": "Defaults to Home Assistant's configured location. Your coordinates are not sent to NHC."
+          "location": "Defaults to Home Assistant's configured location. Coordinates are sent only to the official NWS point-alert endpoint and never to NHC.",
+          "image_type": "Optional card image. Unavailable products are hidden without hiding the storm."
         }
       }
     },
@@ -30,11 +32,13 @@
         "description": "Add or remove basins and change the distance-reference location. Deselected basin entities are removed during reload.",
         "data": {
           "basins": "Storm basins",
-          "location": "Reference location"
+          "location": "Reference location",
+          "image_type": "Storm image type"
         },
         "data_description": {
           "basins": "Select one or more basins.",
-          "location": "Used only for local distance and bearing calculations."
+          "location": "Used for local distance/bearing calculations and official NWS point-filtered alerts. An override wins over Home Assistant's home location.",
+          "image_type": "Forecast cone, cone with watches/warnings, or current wind field where officially available."
         }
       }
     },
@@ -43,4 +47,3 @@
     }
   }
 }
-

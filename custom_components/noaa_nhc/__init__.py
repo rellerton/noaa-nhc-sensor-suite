@@ -4,21 +4,34 @@ from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import NHCClient
 from .const import (
     CONF_BASINS,
+    CONF_IMAGE_TYPE,
     CONF_LATITUDE,
     CONF_LONGITUDE,
     DEFAULT_BASINS,
+    DEFAULT_IMAGE_TYPE,
+    DOMAIN,
     PLATFORMS,
 )
 from .coordinator import NHCDataUpdateCoordinator
 from .lifecycle import async_reconcile_registries
 from .models import Basin
+from .presentation import async_register_presentation
 
 type NOAANHCConfigEntry = ConfigEntry[NHCDataUpdateCoordinator]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Register optional presentation surfaces without requiring the card."""
+    async_register_presentation(hass)
+    return True
 
 
 def _effective_config(entry: ConfigEntry) -> dict:
@@ -39,6 +52,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: NOAANHCConfigEntry) -> b
         selected_basins,
         float(config.get(CONF_LATITUDE, hass.config.latitude)),
         float(config.get(CONF_LONGITUDE, hass.config.longitude)),
+        str(config.get(CONF_IMAGE_TYPE, DEFAULT_IMAGE_TYPE)),
     )
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator

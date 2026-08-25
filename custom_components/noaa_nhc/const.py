@@ -7,18 +7,36 @@ from homeassistant.const import Platform
 DOMAIN = "noaa_nhc"
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
+PRESENTATION_CONTRACT_VERSION = 1
+INTEGRATION_VERSION = "0.2.0"
+
 CONF_BASINS = "basins"
 CONF_LOCATION = "location"
 CONF_LATITUDE = "latitude"
 CONF_LONGITUDE = "longitude"
+CONF_IMAGE_TYPE = "image_type"
 
 DEFAULT_BASINS = ["al"]
 SUPPORTED_BASINS = ("al", "ep", "cp")
 
 CURRENT_STORMS_URL = "https://www.nhc.noaa.gov/CurrentStorms.json"
+NWS_ALERTS_URL = "https://api.weather.gov/alerts/active"
 REQUEST_TIMEOUT_SECONDS = 20
 UPDATE_INTERVAL = timedelta(minutes=30)
-USER_AGENT = "NOAA-NHC-Sensor-Suite/0.1 Home-Assistant"
+USER_AGENT = "NOAA-NHC-Sensor-Suite/0.2 Home-Assistant"
+
+IMAGE_TYPE_FORECAST_CONE = "forecast_cone"
+IMAGE_TYPE_CONE_WATCHES_WARNINGS = "cone_watches_warnings"
+IMAGE_TYPE_WIND_FIELD = "wind_field"
+DEFAULT_IMAGE_TYPE = IMAGE_TYPE_FORECAST_CONE
+SUPPORTED_IMAGE_TYPES = (
+    IMAGE_TYPE_FORECAST_CONE,
+    IMAGE_TYPE_CONE_WATCHES_WARNINGS,
+    IMAGE_TYPE_WIND_FIELD,
+)
+IMAGE_CACHE_TTL = timedelta(minutes=30)
+IMAGE_SIGNED_URL_TTL = timedelta(minutes=10)
+MAX_IMAGE_BYTES = 6 * 1024 * 1024
 
 ATTR_OFFICIAL_ID = "official_id"
 ATTR_ADVISORY_NUMBER = "advisory_number"

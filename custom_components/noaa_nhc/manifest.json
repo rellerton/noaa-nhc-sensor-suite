@@ -3,10 +3,11 @@
   "name": "NOAA NHC Sensor Suite",
   "codeowners": ["@rellerton"],
   "config_flow": true,
+  "dependencies": ["http", "websocket_api"],
   "documentation": "https://github.com/rellerton/noaa-nhc-sensor-suite",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/rellerton/noaa-nhc-sensor-suite/issues",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }
