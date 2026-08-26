@@ -77,6 +77,10 @@ More screenshots and card configuration are in the
 
 This repository is initially distributed as a HACS custom repository.
 
+Home Assistant 2026.8.0 or newer is required. Development and full validation
+were performed on Home Assistant 2026.8.3; earlier 2026.8.x releases have not
+been tested.
+
 1. Open HACS in Home Assistant.
 2. Open the three-dot menu and select **Custom repositories**.
 3. Add `https://github.com/rellerton/noaa-nhc-sensor-suite` with category
@@ -167,6 +171,11 @@ The local alert allowlist covers tropical storm, hurricane, storm surge,
 typhoon, hurricane-force wind, and extreme wind watches/warnings. Source
 unavailable and stale last-good results are distinct from a verified clear
 result, so an upstream error never becomes a false all-clear.
+
+Testing limitation: active, stale, unavailable, and recovery behavior is
+covered with synthetic fixtures, but no live matching tropical watch or warning
+was available at the configured test point during validation. A live active
+local-alert case has therefore not yet been observed end to end.
 
 An integration coordinate override wins over Home Assistant's configured home
 coordinates for distance, bearing, and the NWS point request. Exact configured
