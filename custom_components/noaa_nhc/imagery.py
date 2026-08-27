@@ -80,18 +80,34 @@ def discover_image_url(
     ]
     if image_type == IMAGE_TYPE_FORECAST_CONE:
         markers = ("_5DAY_CONE+PNG/", "_3DAY_CONE+PNG/")
+        thumbnail_markers = ("_5DAY_CONE_SM+PNG/", "_3DAY_CONE_SM+PNG/")
     elif image_type == IMAGE_TYPE_CONE_WATCHES_WARNINGS:
         markers = (
             "_5DAY_WW_CONE+PNG/",
             "_5DAY_CONE_WITH_LINE_AND_WIND+PNG/",
             "_5DAY_CONE_NO_LINE_AND_WIND+PNG/",
         )
+        thumbnail_markers = (
+            "_5DAY_WW_CONE_SM+PNG/",
+            "_5DAY_CONE_WITH_LINE_AND_WIND_SM+PNG/",
+            "_5DAY_CONE_NO_LINE_AND_WIND_SM+PNG/",
+        )
     else:
         markers = ("_CURRENT_WIND+PNG/",)
+        thumbnail_markers = ("_CURRENT_WIND_SM+PNG/",)
     for marker in markers:
         for candidate in candidates:
             if marker in urlparse(candidate).path.upper():
                 return candidate
+    for marker in thumbnail_markers:
+        for candidate in candidates:
+            parsed = urlparse(candidate)
+            if marker not in parsed.path.upper():
+                continue
+            path = parsed.path.replace("_sm+png/", "+png/")
+            if path.lower().endswith("_sm.png"):
+                path = f"{path[:-7]}.png"
+            return parsed._replace(path=path).geturl()
     raise NHCImageError(f"NHC refresh page has no {image_type} image")
 
 

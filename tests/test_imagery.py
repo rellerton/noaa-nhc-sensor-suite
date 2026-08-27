@@ -78,6 +78,22 @@ def test_discovery_uses_stable_storm_id_not_bin_slot() -> None:
     )
 
 
+def test_discovery_promotes_current_official_cone_thumbnail_to_full_image() -> None:
+    thumbnail = (
+        "https://www.nhc.noaa.gov/storm_graphics/AT04/refresh/"
+        "AL042026_5day_cone_sm+png/271447_5day_cone_sm.png"
+    )
+    assert discover_image_url(
+        f'<img src="{thumbnail}">',
+        "https://www.nhc.noaa.gov/refresh/graphics_at4+shtml/271447.shtml?cone",
+        "al042026",
+        IMAGE_TYPE_FORECAST_CONE,
+    ) == (
+        "https://www.nhc.noaa.gov/storm_graphics/AT04/refresh/"
+        "AL042026_5day_cone+png/271447_5day_cone.png"
+    )
+
+
 @pytest.mark.parametrize(
     ("image_type", "mode", "path"),
     [

@@ -186,6 +186,9 @@ contract.
 
 Storm identity always comes from the official storm ID. Temporary NHC product
 slots such as `AT1` or `EP4` are used only to discover the current product page.
+When a current NHC page advertises only an official thumbnail, the integration
+derives the corresponding full-size product path and still validates and
+fetches it through the same bounded NOAA/NHC-only image proxy.
 The integration accepts only supported HTTPS graphics hosted by
 `www.nhc.noaa.gov`, caps image size at 6 MiB, caches them in memory for 30
 minutes, and serves them through authenticated signed URLs.
