@@ -115,6 +115,9 @@ orphans.
 Supported image modes are forecast cone, cone/track with coastal watches and
 warnings, and current wind field. The latter two appear only when NHC publishes
 them for that storm. An unavailable optional product never hides the storm.
+The cone-with-watches/warnings option uses NHC's operational static
+Warnings/Cone surface and falls back to the standard operational cone asset
+when NHC does not publish a separately named warning-overlay image.
 
 ## Entities provided
 

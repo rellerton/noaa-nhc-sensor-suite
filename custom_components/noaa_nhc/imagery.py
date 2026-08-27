@@ -46,7 +46,7 @@ def _assets(html: str, base_url: str) -> tuple[str, ...]:
 
 _MODE_QUERY = {
     IMAGE_TYPE_FORECAST_CONE: "cone",
-    IMAGE_TYPE_CONE_WATCHES_WARNINGS: "wwCone",
+    IMAGE_TYPE_CONE_WATCHES_WARNINGS: "cone",
     IMAGE_TYPE_WIND_FIELD: "radii",
 }
 
@@ -86,11 +86,15 @@ def discover_image_url(
             "_5DAY_WW_CONE+PNG/",
             "_5DAY_CONE_WITH_LINE_AND_WIND+PNG/",
             "_5DAY_CONE_NO_LINE_AND_WIND+PNG/",
+            "_5DAY_CONE+PNG/",
+            "_3DAY_CONE+PNG/",
         )
         thumbnail_markers = (
             "_5DAY_WW_CONE_SM+PNG/",
             "_5DAY_CONE_WITH_LINE_AND_WIND_SM+PNG/",
             "_5DAY_CONE_NO_LINE_AND_WIND_SM+PNG/",
+            "_5DAY_CONE_SM+PNG/",
+            "_3DAY_CONE_SM+PNG/",
         )
     else:
         markers = ("_CURRENT_WIND+PNG/",)

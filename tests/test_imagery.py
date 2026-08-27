@@ -99,7 +99,7 @@ def test_discovery_promotes_current_official_cone_thumbnail_to_full_image() -> N
     [
         (
             IMAGE_TYPE_CONE_WATCHES_WARNINGS,
-            "wwCone",
+            "cone",
             "EP092026_5day_ww_cone+png/250842.png",
         ),
         (
@@ -121,6 +121,22 @@ def test_optional_graphic_modes(image_type, mode, path) -> None:
             f'<img src="{image_url}">', refresh_url, "ep092026", image_type
         )
         == image_url
+    )
+
+
+def test_cone_watch_warning_mode_falls_back_to_operational_static_cone() -> None:
+    thumbnail = (
+        "https://www.nhc.noaa.gov/storm_graphics/AT04/refresh/"
+        "AL042026_5day_cone_sm+png/271447_5day_cone_sm.png"
+    )
+    assert discover_image_url(
+        f'<img src="{thumbnail}">',
+        "https://www.nhc.noaa.gov/refresh/graphics_at4+shtml/271447.shtml?cone",
+        "al042026",
+        IMAGE_TYPE_CONE_WATCHES_WARNINGS,
+    ) == (
+        "https://www.nhc.noaa.gov/storm_graphics/AT04/refresh/"
+        "AL042026_5day_cone+png/271447_5day_cone.png"
     )
 
 
