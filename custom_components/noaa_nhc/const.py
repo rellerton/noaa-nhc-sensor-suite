@@ -8,7 +8,7 @@ DOMAIN = "noaa_nhc"
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 PRESENTATION_CONTRACT_VERSION = 1
-INTEGRATION_VERSION = "0.3.4"
+INTEGRATION_VERSION = "0.3.5"
 
 CONF_BASINS = "basins"
 CONF_LOCATION = "location"
@@ -38,7 +38,7 @@ OUTLOOK_PAGE_URLS = {
 }
 REQUEST_TIMEOUT_SECONDS = 20
 UPDATE_INTERVAL = timedelta(minutes=30)
-USER_AGENT = "NOAA-NHC-Sensor-Suite/0.3.4 Home-Assistant"
+USER_AGENT = "NOAA-NHC-Sensor-Suite/0.3.5 Home-Assistant"
 
 IMAGE_TYPE_FORECAST_CONE = "forecast_cone"
 IMAGE_TYPE_CONE_WATCHES_WARNINGS = "cone_watches_warnings"
