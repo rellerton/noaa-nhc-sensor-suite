@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "noaa-nhc-sensor-suite"
-version = "0.3.5"
+version = "0.3.6"
 description = "Independent NOAA/NHC tropical cyclone sensors for Home Assistant"
 readme = "README.md"
 requires-python = ">=3.14.2"
@@ -22,7 +22,7 @@ test = [
   "pytest>=8.4.0",
   "pytest-asyncio>=1.1.0",
   "pytest-cov>=6.2.1",
-  "pytest-homeassistant-custom-component>=0.13.300",
+  "pytest-homeassistant-custom-component==0.13.357",
   "ruff>=0.12.0",
 ]
 

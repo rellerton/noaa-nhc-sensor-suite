@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from unittest.mock import patch
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -40,12 +41,23 @@ async def test_websocket_contract_is_dynamic_bounded_and_private(
         await hass.async_block_till_done()
 
     client = await hass_ws_client(hass)
-    await client.send_json_auto_id({"type": f"{DOMAIN}/presentation"})
+    with patch(
+        "custom_components.noaa_nhc.presentation.dt_util.now",
+        return_value=datetime(2026, 8, 25, 10, 0, tzinfo=UTC),
+    ):
+        await client.send_json_auto_id({"type": f"{DOMAIN}/presentation"})
     response = await client.receive_json()
     assert response["success"]
     result = response["result"]
     assert result["contract_version"] == 1
     assert [basin["id"] for basin in result["basins"]] == ["al", "cp", "ep"]
+    assert result["basins"][0]["season"] == {
+        "in_season": True,
+        "start": "2026-06-01",
+        "end": "2026-11-30",
+        "next_transition": "2026-12-01",
+        "next_transition_type": "out_of_season",
+    }
     assert {storm["id"] for storm in result["storms"]} == {
         "al052026",
         "ep092026",

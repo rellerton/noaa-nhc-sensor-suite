@@ -11,6 +11,7 @@ from homeassistant.components import websocket_api
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.components.http.auth import async_sign_path
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from .api import NHCClientError
 from .const import (
@@ -23,6 +24,7 @@ from .const import (
 from .coordinator import NHCDataUpdateCoordinator
 from .imagery import NHCImageError
 from .models import Basin, SourceStatus, StormRecord
+from .season import season_status
 
 
 def _coordinator(hass: HomeAssistant) -> NHCDataUpdateCoordinator | None:
@@ -127,6 +129,7 @@ def build_presentation_payload(
             if with_distance
             else None
         )
+        season = season_status(basin, dt_util.now().date())
         basins.append(
             {
                 "id": basin.value,
@@ -134,6 +137,13 @@ def build_presentation_payload(
                 "active_count": len(storms),
                 "has_activity": bool(storms),
                 "nearest_storm_id": nearest.storm_id if nearest else None,
+                "season": {
+                    "in_season": season.in_season,
+                    "start": season.start.isoformat(),
+                    "end": season.end.isoformat(),
+                    "next_transition": season.next_transition.isoformat(),
+                    "next_transition_type": season.next_transition_type,
+                },
                 "outlook": {
                     "source_status": outlook.source_status.value,
                     "area_count": len(outlook.areas),

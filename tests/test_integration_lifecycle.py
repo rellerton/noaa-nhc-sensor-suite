@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from unittest.mock import patch
 
 from homeassistant.components.diagnostics import REDACTED
@@ -38,9 +39,15 @@ async def test_setup_unload_reload_without_duplicates(hass, load_fixture) -> Non
     entry.add_to_hass(hass)
     payload = load_fixture("mixed_basins.json")
 
-    with patch(
-        "custom_components.noaa_nhc.api.NHCClient.async_fetch_current_storms",
-        return_value=payload,
+    with (
+        patch(
+            "custom_components.noaa_nhc.api.NHCClient.async_fetch_current_storms",
+            return_value=payload,
+        ),
+        patch(
+            "custom_components.noaa_nhc.binary_sensor.dt_util.now",
+            return_value=datetime(2026, 8, 25, 10, 0, tzinfo=UTC),
+        ),
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -50,10 +57,13 @@ async def test_setup_unload_reload_without_duplicates(hass, load_fixture) -> Non
             item.unique_id
             for item in er.async_entries_for_config_entry(registry, entry.entry_id)
         }
-        assert len(original_ids) == 36
+        assert len(original_ids) == 39
         assert "noaa_nhc_basin_al_active_count" in original_ids
         assert "noaa_nhc_basin_ep_active_count" in original_ids
         assert "noaa_nhc_basin_cp_active_count" in original_ids
+        assert "noaa_nhc_basin_al_official_season" in original_ids
+        assert "noaa_nhc_basin_ep_official_season" in original_ids
+        assert "noaa_nhc_basin_cp_official_season" in original_ids
         assert "noaa_nhc_basin_al_potential_areas" in original_ids
         assert "noaa_nhc_storm_al052026_status" in original_ids
         assert "noaa_nhc_storm_ep092026_status" in original_ids
@@ -69,6 +79,18 @@ async def test_setup_unload_reload_without_duplicates(hass, load_fixture) -> Non
         assert "longitude" not in status.attributes
         assert status.attributes["storm_latitude"] == 25.0
         assert status.attributes["storm_longitude"] == -70.0
+
+        season_entity_id = registry.async_get_entity_id(
+            "binary_sensor", DOMAIN, "noaa_nhc_basin_al_official_season"
+        )
+        assert season_entity_id is not None
+        season = hass.states.get(season_entity_id)
+        assert season is not None
+        assert season.state == "on"
+        assert season.attributes["season_start"] == "2026-06-01"
+        assert season.attributes["season_end"] == "2026-11-30"
+        assert season.attributes["next_transition"] == "2026-12-01"
+        assert season.attributes["next_transition_type"] == "out_of_season"
 
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()

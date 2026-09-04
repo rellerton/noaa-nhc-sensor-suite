@@ -63,6 +63,8 @@ No source code was copied from those projects. In particular, the GPL-3.0
 - Keep storm sensors off Home Assistant's default Map while retaining compact
   `storm_latitude` and `storm_longitude` metadata.
 - Expose a compact authenticated presentation contract for the optional card.
+- Publish NOAA's recurring official season dates as calendar-derived basin
+  metadata without adding an HTML scrape or another network request.
 
 ## Screenshot
 
@@ -138,6 +140,7 @@ entities and stable unique-ID behavior.
 | Entity | Domain | Purpose |
 | --- | --- | --- |
 | Tropical activity | Binary sensor | Whether the basin currently has one or more official active storms. |
+| Official hurricane season | Binary sensor | On during the basin's recurring official season, with the relevant start/end dates, next boundary, days until that boundary, and NOAA source in compact attributes. |
 | Active storms | Sensor | Basin-specific active-storm count; never a global all-basin count. |
 | Potential development areas | Sensor | Count of official NHC seven-day formation areas with compact probability, risk, location, issuance, and source-status attributes. |
 | Nearest storm | Sensor | Name of the nearest active storm in that basin, with official ID, classification, distance, and bearing attributes. |
@@ -201,6 +204,19 @@ Weather Outlook JSON products. Only a bounded compact summary is retained; raw
 geometry, narratives, satellite payloads, and image bytes are not stored in
 Recorder or diagnostics.
 
+## Official hurricane-season calendar
+
+The integration uses NOAA/NHC's published recurring definitions: June 1 through
+November 30 for the Atlantic and Central Pacific, and May 15 through November
+30 for the Eastern Pacific. These are annual month/day boundaries, so the year
+is calculated automatically in Home Assistant's configured timezone. No yearly
+software update or extra network request is required.
+
+The season sensor is informational. Storms, outlooks, and alerts continue to be
+processed year-round because tropical cyclones can occur outside the official
+season. The definitions are sourced from the
+[NHC hurricane-season glossary](https://www.nhc.noaa.gov/aboutgloss.shtml).
+
 ## Optional Lovelace card
 
 Install the separate
@@ -249,6 +265,7 @@ custom component.
 - [NHC CurrentStorms JSON](https://www.nhc.noaa.gov/CurrentStorms.json)
 - [NHC GIS products](https://www.nhc.noaa.gov/gis/)
 - [NHC Graphical Tropical Weather Outlook](https://www.nhc.noaa.gov/gtwo.php)
+- [NHC hurricane-season definitions](https://www.nhc.noaa.gov/aboutgloss.shtml)
 - [NWS active alerts API](https://api.weather.gov/alerts/active)
 
 ## Development

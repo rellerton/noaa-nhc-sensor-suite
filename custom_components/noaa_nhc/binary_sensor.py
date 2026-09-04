@@ -7,11 +7,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .coordinator import NHCDataUpdateCoordinator
 from .entity import NHCBasinEntity, NHCEntity
 from .models import Basin, SourceStatus
+from .season import season_attributes, season_status
 
 
 async def async_setup_entry(
@@ -24,9 +26,13 @@ async def async_setup_entry(
     async_add_entities(
         [NHCPointAlertBinarySensor(coordinator)]
         + [
-            NHCActivityBinarySensor(coordinator, basin)
+            entity
             for basin in sorted(
                 coordinator.selected_basins, key=lambda item: item.value
+            )
+            for entity in (
+                NHCActivityBinarySensor(coordinator, basin),
+                NHCOfficialSeasonBinarySensor(coordinator, basin),
             )
         ]
     )
@@ -46,6 +52,34 @@ class NHCActivityBinarySensor(NHCBasinEntity, BinarySensorEntity):
     def is_on(self) -> bool:
         """Return true when the basin has at least one active storm."""
         return bool(self.coordinator.data.storms_for(self.basin))
+
+
+class NHCOfficialSeasonBinarySensor(NHCBasinEntity, BinarySensorEntity):
+    """Report whether today is inside a basin's official hurricane season."""
+
+    _attr_name = "Official hurricane season"
+    _attr_icon = "mdi:calendar-range"
+
+    def __init__(self, coordinator: NHCDataUpdateCoordinator, basin: Basin) -> None:
+        super().__init__(coordinator, basin)
+        self._attr_unique_id = f"noaa_nhc_basin_{basin.value}_official_season"
+
+    @property
+    def available(self) -> bool:
+        """Calendar metadata does not depend on live upstream availability."""
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        """Return true during the recurring official season."""
+        return season_status(self.basin, dt_util.now().date()).in_season
+
+    @property
+    def extra_state_attributes(self):
+        """Expose the relevant annual dates and next boundary."""
+        today = dt_util.now().date()
+        status = season_status(self.basin, today)
+        return season_attributes(status, today)
 
 
 class NHCPointAlertBinarySensor(NHCEntity, BinarySensorEntity):
