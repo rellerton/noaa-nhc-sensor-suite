@@ -65,6 +65,8 @@ No source code was copied from those projects. In particular, the GPL-3.0
 - Expose a compact authenticated presentation contract for the optional card.
 - Publish NOAA's recurring official season dates as calendar-derived basin
   metadata without adding an HTML scrape or another network request.
+- Expose each basin outlook's authoritative NOAA/NHC publication time as a
+  native timestamp sensor for dashboard and automation use.
 
 ## Screenshot
 
@@ -79,9 +81,9 @@ More screenshots and card configuration are in the
 
 This repository is initially distributed as a HACS custom repository.
 
-Home Assistant 2026.8.0 or newer is required. Development and full validation
-were performed on Home Assistant 2026.8.3; earlier 2026.8.x releases have not
-been tested.
+Home Assistant 2026.8.0 or newer is required. The current release is fully
+validated on Home Assistant 2026.9.2; earlier supported releases have not been
+tested with the same complete matrix.
 
 1. Open HACS in Home Assistant.
 2. Open the three-dot menu and select **Custom repositories**.
@@ -143,6 +145,7 @@ entities and stable unique-ID behavior.
 | Official hurricane season | Binary sensor | On during the basin's recurring official season, with the relevant start/end dates, next boundary, days until that boundary, and NOAA source in compact attributes. |
 | Active storms | Sensor | Basin-specific active-storm count; never a global all-basin count. |
 | Potential development areas | Sensor | Count of official NHC seven-day formation areas with compact probability, risk, location, issuance, and source-status attributes. |
+| Outlook issued | Timestamp sensor | Official NOAA/NHC publication time for the basin's current seven-day outlook. Home Assistant renders it in each user's configured local time. |
 | Nearest storm | Sensor | Name of the nearest active storm in that basin, with official ID, classification, distance, and bearing attributes. |
 
 ### Per active official storm
@@ -203,6 +206,13 @@ Seven-day basin development areas come from the official NHC Graphical Tropical
 Weather Outlook JSON products. Only a bounded compact summary is retained; raw
 geometry, narratives, satellite payloads, and image bytes are not stored in
 Recorder or diagnostics.
+
+The per-basin **Outlook issued** timestamp comes from the publication metadata
+in that same official product. It is not the time Home Assistant fetched or
+cached the data, and therefore changes only when NHC publishes a new outlook.
+Home Assistant stores the timestamp with its timezone and presents it in the
+viewing user's local date and time. During a temporary source failure, the last
+known publication time remains available with `source_status: stale`.
 
 ## Official hurricane-season calendar
 

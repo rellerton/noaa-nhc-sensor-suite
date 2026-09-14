@@ -8,6 +8,7 @@ from custom_components.noaa_nhc.api import NHCClientError
 from custom_components.noaa_nhc.const import DEFAULT_IMAGE_TYPE
 from custom_components.noaa_nhc.coordinator import NHCDataUpdateCoordinator
 from custom_components.noaa_nhc.models import Basin, SourceStatus
+from custom_components.noaa_nhc.sensor import NHCOutlookIssuedSensor
 
 
 async def test_error_retains_last_good_data(hass, load_fixture) -> None:
@@ -164,8 +165,15 @@ async def test_outlook_failure_retains_last_good_per_basin(hass) -> None:
         coordinator.data.outlook_for(Basin.ATLANTIC).source_status
         is SourceStatus.FRESH
     )
+    issued_sensor = NHCOutlookIssuedSensor(coordinator, Basin.ATLANTIC)
+    issued_at = issued_sensor.native_value
+    assert issued_at is not None
+    assert issued_sensor.available
 
     await coordinator.async_refresh()
     outlook = coordinator.data.outlook_for(Basin.ATLANTIC)
     assert len(outlook.areas) == 1
     assert outlook.source_status is SourceStatus.STALE
+    assert issued_sensor.native_value == issued_at
+    assert issued_sensor.available
+    assert issued_sensor.extra_state_attributes["source_status"] == "stale"

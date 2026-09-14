@@ -57,7 +57,7 @@ async def test_setup_unload_reload_without_duplicates(hass, load_fixture) -> Non
             item.unique_id
             for item in er.async_entries_for_config_entry(registry, entry.entry_id)
         }
-        assert len(original_ids) == 39
+        assert len(original_ids) == 42
         assert "noaa_nhc_basin_al_active_count" in original_ids
         assert "noaa_nhc_basin_ep_active_count" in original_ids
         assert "noaa_nhc_basin_cp_active_count" in original_ids
@@ -65,6 +65,7 @@ async def test_setup_unload_reload_without_duplicates(hass, load_fixture) -> Non
         assert "noaa_nhc_basin_ep_official_season" in original_ids
         assert "noaa_nhc_basin_cp_official_season" in original_ids
         assert "noaa_nhc_basin_al_potential_areas" in original_ids
+        assert "noaa_nhc_basin_al_outlook_issued" in original_ids
         assert "noaa_nhc_storm_al052026_status" in original_ids
         assert "noaa_nhc_storm_ep092026_status" in original_ids
         assert "noaa_nhc_storm_cp022026_status" in original_ids
@@ -91,6 +92,15 @@ async def test_setup_unload_reload_without_duplicates(hass, load_fixture) -> Non
         assert season.attributes["season_end"] == "2026-11-30"
         assert season.attributes["next_transition"] == "2026-12-01"
         assert season.attributes["next_transition_type"] == "out_of_season"
+
+        outlook_issued_entity_id = registry.async_get_entity_id(
+            "sensor", DOMAIN, "noaa_nhc_basin_al_outlook_issued"
+        )
+        assert outlook_issued_entity_id is not None
+        outlook_issued = hass.states.get(outlook_issued_entity_id)
+        assert outlook_issued is not None
+        assert outlook_issued.state == "2026-08-25T12:00:00+00:00"
+        assert outlook_issued.attributes["source_status"] == "fresh"
 
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()

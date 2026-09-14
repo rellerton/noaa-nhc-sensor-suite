@@ -56,6 +56,7 @@ async def async_setup_entry(
             (
                 NHCActiveStormCountSensor(coordinator, basin),
                 NHCPotentialDevelopmentAreaCountSensor(coordinator, basin),
+                NHCOutlookIssuedSensor(coordinator, basin),
                 NHCNearestStormSensor(coordinator, basin),
             )
         )
@@ -262,6 +263,38 @@ class NHCPotentialDevelopmentAreaCountSensor(NHCBasinEntity, SensorEntity):
                 }
                 for area in outlook.areas
             ],
+        }
+
+
+class NHCOutlookIssuedSensor(NHCBasinEntity, SensorEntity):
+    """Expose the authoritative NHC publication time for a basin outlook."""
+
+    _attr_name = "Outlook issued"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_icon = "mdi:clock-check-outline"
+
+    def __init__(self, coordinator: NHCDataUpdateCoordinator, basin: Basin) -> None:
+        super().__init__(coordinator, basin)
+        self._attr_unique_id = f"noaa_nhc_basin_{basin.value}_outlook_issued"
+
+    @property
+    def available(self) -> bool:
+        """Remain readable with last-good data while marking the source stale."""
+        outlook = self.coordinator.data.outlook_for(self.basin)
+        return self.coordinator.last_update_success and outlook.issued_at is not None
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Return NOAA/NHC's publication time, not the integration fetch time."""
+        return self.coordinator.data.outlook_for(self.basin).issued_at
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return compact provenance and freshness context."""
+        outlook = self.coordinator.data.outlook_for(self.basin)
+        return {
+            "source_status": outlook.source_status.value,
+            "official_image_url": outlook.image_url,
         }
 
 
