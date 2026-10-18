@@ -1,6 +1,9 @@
 """Constants for the NOAA NHC Sensor Suite integration."""
 
+import json
 from datetime import timedelta
+from pathlib import Path
+from typing import Final
 
 from homeassistant.const import Platform
 
@@ -8,7 +11,10 @@ DOMAIN = "noaa_nhc"
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 PRESENTATION_CONTRACT_VERSION = 1
-INTEGRATION_VERSION = "0.3.6"
+_MANIFEST_PATH = Path(__file__).with_name("manifest.json")
+INTEGRATION_VERSION: Final = str(
+    json.loads(_MANIFEST_PATH.read_text(encoding="utf-8"))["version"]
+)
 
 CONF_BASINS = "basins"
 CONF_LOCATION = "location"
@@ -39,7 +45,15 @@ OUTLOOK_PAGE_URLS = {
 HURRICANE_SEASON_SOURCE_URL = "https://www.nhc.noaa.gov/aboutgloss.shtml"
 REQUEST_TIMEOUT_SECONDS = 20
 UPDATE_INTERVAL = timedelta(minutes=30)
-USER_AGENT = "NOAA-NHC-Sensor-Suite/0.3.6 Home-Assistant"
+USER_AGENT = f"NOAA-NHC-Sensor-Suite/{INTEGRATION_VERSION} Home-Assistant"
+
+FRONTEND_URL_BASE = f"/api/{DOMAIN}/frontend"
+FRONTEND_CARD_FILENAME = "noaa-nhc-card.js"
+FRONTEND_RESOURCE_URL = f"{FRONTEND_URL_BASE}/{FRONTEND_CARD_FILENAME}"
+LEGACY_FRONTEND_RESOURCE_PREFIXES = (
+    "/hacsfiles/lovelace-noaa-nhc-card/noaa-nhc-card.js",
+    "/local/noaa-nhc-card.js",
+)
 
 IMAGE_TYPE_FORECAST_CONE = "forecast_cone"
 IMAGE_TYPE_CONE_WATCHES_WARNINGS = "cone_watches_warnings"

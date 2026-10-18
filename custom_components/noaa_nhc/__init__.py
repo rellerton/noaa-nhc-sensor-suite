@@ -19,6 +19,7 @@ from .const import (
     PLATFORMS,
 )
 from .coordinator import NHCDataUpdateCoordinator
+from .frontend import async_register_frontend
 from .lifecycle import async_reconcile_registries
 from .models import Basin
 from .presentation import async_register_presentation
@@ -29,8 +30,9 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
-    """Register optional presentation surfaces without requiring the card."""
+    """Register presentation surfaces and the bundled dashboard card."""
     async_register_presentation(hass)
+    await async_register_frontend(hass)
     return True
 
 

@@ -11,9 +11,9 @@ Central Pacific, or any combination, and receive stable basin summaries,
 dynamic per-storm entities, official outlooks and imagery, distance/bearing,
 source freshness, and point-filtered local tropical alerts.
 
-The optional [NOAA NHC Card](https://github.com/rellerton/lovelace-noaa-nhc-card)
-renders the integration dynamically without hard-coded entity IDs. The backend
-integration remains fully useful without the card.
+The bundled NOAA NHC Card renders the integration dynamically without
+hard-coded entity IDs. The backend integration remains fully useful without
+adding the card to a dashboard.
 
 > [!WARNING]
 > This is an unofficial community project. It is not affiliated with, endorsed
@@ -68,31 +68,38 @@ No source code was copied from those projects. In particular, the GPL-3.0
 - Expose each basin outlook's authoritative NOAA/NHC publication time as a
   native timestamp sensor for dashboard and automation use.
 
-## Screenshot
+## Screenshots
 
-The optional card can display all configured basins and every active storm:
+The bundled card can display all configured basins and every active storm:
 
-![All-basin NOAA NHC Card](https://raw.githubusercontent.com/rellerton/lovelace-noaa-nhc-card/main/docs/screenshots/all-basins-desktop.png)
+![All-basin NOAA NHC Card](docs/screenshots/all-basins-desktop.png)
 
-More screenshots and card configuration are in the
-[NOAA NHC Card repository](https://github.com/rellerton/lovelace-noaa-nhc-card).
+It also works as an Atlantic-only mobile card or alongside ordinary Home
+Assistant cards:
+
+![Atlantic-only mobile card](docs/screenshots/atlantic-single-card.png)
+
+![Atlantic dashboard](docs/screenshots/atlantic-dashboard.png)
 
 ## Installation with HACS
 
-This repository is initially distributed as a HACS custom repository.
+This repository is available in the default HACS integration catalog.
 
 Home Assistant 2026.8.0 or newer is required. The current release is fully
-validated on Home Assistant 2026.9.2; earlier supported releases have not been
-tested with the same complete matrix.
+validated on Home Assistant 2026.10.1, with targeted compatibility coverage on
+the minimum supported Home Assistant 2026.8.0 release.
 
 1. Open HACS in Home Assistant.
-2. Open the three-dot menu and select **Custom repositories**.
-3. Add `https://github.com/rellerton/noaa-nhc-sensor-suite` with category
-   **Integration**.
-4. Search for **NOAA NHC Sensor Suite** and download it.
-5. Restart Home Assistant.
-6. Go to **Settings → Devices & services → Add integration**, search for
+2. Search for **NOAA NHC Sensor Suite** and download it.
+3. Restart Home Assistant.
+4. Go to **Settings → Devices & services → Add integration**, search for
    **NOAA NHC Sensor Suite**, and complete the config flow.
+5. Add `custom:noaa-nhc-card` to any dashboard where the visual card is wanted.
+
+For normal storage-mode dashboards, the integration automatically registers
+and updates its bundled JavaScript resource. Users upgrading from the former
+standalone card repository are migrated from its HACS resource URL without
+loading two copies of the card.
 
 [![Open your Home Assistant instance and add this repository to HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rellerton&repository=noaa-nhc-sensor-suite&category=integration)
 
@@ -100,7 +107,10 @@ tested with the same complete matrix.
 
 Copy `custom_components/noaa_nhc` into your Home Assistant configuration at
 `custom_components/noaa_nhc`, restart Home Assistant, then add the integration
-through **Settings → Devices & services**.
+through **Settings → Devices & services**. YAML-mode dashboard resources must
+manually register `/api/noaa_nhc/frontend/noaa-nhc-card.js` as a JavaScript
+module; add or change a query string after upgrades if a browser cache needs to
+be refreshed.
 
 ## Integration configuration
 
@@ -227,17 +237,52 @@ processed year-round because tropical cyclones can occur outside the official
 season. The definitions are sourced from the
 [NHC hurricane-season glossary](https://www.nhc.noaa.gov/aboutgloss.shtml).
 
-## Optional Lovelace card
+## Bundled Lovelace card
 
-Install the separate
-[NOAA NHC Card](https://github.com/rellerton/lovelace-noaa-nhc-card) for a
-responsive visual summary. It discovers configured basins and storms through a
-versioned authenticated WebSocket contract, not entity IDs. It supports
-card-level basin filtering, knots/MPH presentation, optional images, and top or
-bottom storm-image placement.
+The responsive bundled card discovers configured basins and storms through a
+versioned authenticated WebSocket contract, not entity IDs. It automatically
+follows storms as they form or dissipate. The integration does not require a
+dashboard card, and all automation-oriented entities remain available without
+one.
 
-The integration does not require the card, and all automation-oriented entities
-remain available without it.
+Show every basin selected in the integration:
+
+```yaml
+type: custom:noaa-nhc-card
+title: Tropical Cyclones
+```
+
+Show only the Atlantic while the integration continues collecting other
+configured basins:
+
+```yaml
+type: custom:noaa-nhc-card
+title: Atlantic Basin
+basins:
+  - al
+wind_speed_unit: mph
+distance_unit: miles
+storm_image_position: bottom
+```
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | string | required | Must be `custom:noaa-nhc-card`. |
+| `title` | string | `Tropical Cyclones` | Card heading. |
+| `basins` | list | all configured basins | Non-empty subset of `al`, `ep`, and `cp`. |
+| `show_images` | boolean | `true` | Show available official per-storm graphics. |
+| `show_outlook_images` | boolean | `true` | Show official seven-day basin outlook graphics, including zero-potential outlooks. |
+| `show_local_alerts` | boolean | `true` | Show point-filtered local tropical alert status. |
+| `storm_image_position` | string | `bottom` | Place storm graphics at `top` or `bottom`. |
+| `wind_speed_unit` | string | `knots` | Display wind as `knots` or `mph`. |
+| `distance_unit` | string | `km` | Display distance as `km` or `miles`. |
+| `refresh_seconds` | integer | `60` | Presentation refresh interval; values below 15 are clamped. |
+
+The card shows official season status, basin outlooks and publication time,
+potential-development areas, every active official storm, source freshness,
+point-filtered local alerts, and optional authenticated NHC graphics. Basin
+activity, proximity, and an alert affecting the configured point remain
+separate concepts.
 
 ## Diagnostics and privacy
 
@@ -253,6 +298,9 @@ endpoint. NHC storm and outlook requests do not receive the user's coordinates.
 - **Integration does not appear after HACS download:** restart Home Assistant,
   clear the browser cache if needed, and verify the directory is
   `custom_components/noaa_nhc`.
+- **Custom element does not exist:** restart Home Assistant after installation,
+  verify the dashboard resource points to `/api/noaa_nhc/frontend/`, then
+  hard-refresh the browser.
 - **Data is stale:** inspect the Last successful update and source-status
   attributes. Stale data is retained intentionally during a recoverable outage.
 - **Image is missing:** NHC does not publish every graphic mode for every storm
@@ -266,9 +314,12 @@ endpoint. NHC storm and outlook requests do not receive the user's coordinates.
 
 ## Removal
 
-Remove the integration entry from **Settings → Devices & services**, then remove
-the repository through HACS. Restart Home Assistant after HACS removes the
-custom component.
+Remove every `custom:noaa-nhc-card` instance from dashboards, remove the
+integration entry from **Settings → Devices & services**, then remove the
+repository through HACS. Restart Home Assistant after HACS removes the custom
+component. The automatically registered card resource is harmless while the
+integration is installed; a stale manual resource may be removed from
+**Settings → Dashboards → Resources** after uninstalling.
 
 ## Official data sources
 
@@ -291,6 +342,20 @@ The automated suite covers quiet/single/multi-basin states, simultaneous
 storms, partial fields, classifications, source failures and recovery,
 configuration/options migration, dynamic entity cleanup, local alerts,
 presentation privacy, image caching, and reload/unload behavior.
+
+The bundled frontend is built and tested separately:
+
+```powershell
+cd frontend
+npm ci
+npm run check
+npm test
+npm run build
+npm audit
+```
+
+The reproducible Vite build writes the minified card directly to
+`custom_components/noaa_nhc/www/noaa-nhc-card.js` without a source map.
 
 ## License
 

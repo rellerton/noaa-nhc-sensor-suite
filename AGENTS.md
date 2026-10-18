@@ -8,10 +8,14 @@ official NOAA/NHC tropical-cyclone data and is distributed through HACS.
 ## Boundaries
 
 - Keep this repository and its history independent from Home Assistant
-  configuration repositories and from the optional Lovelace card repository.
+  configuration repositories. The NOAA NHC Card is bundled here because HACS
+  requires a same-author, 1:1 companion card to ship with its integration; the
+  former standalone card repository is retained only for migration history.
 - Never deploy to or change a contributor's production Home Assistant instance
   as part of development or validation.
 - Keep releases reproducible, versioned, and suitable for HACS installation.
+- Keep the card source and tests under `frontend/`; commit the reproducible
+  browser build to `custom_components/noaa_nhc/www/noaa-nhc-card.js`.
 
 ## Licensing and attribution
 
