@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/tests.yml/badge.svg)](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/tests.yml)
 [![Hassfest](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/hassfest.yml/badge.svg)](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/hassfest.yml)
-[![HACS](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/hacs.yml/badge.svg)](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/hacs.yml)
+[![Marketplace validation](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/hacs.yml/badge.svg?label=Marketplace)](https://github.com/rellerton/noaa-nhc-sensor-suite/actions/workflows/hacs.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A comprehensive, automation-friendly Home Assistant custom integration for
@@ -81,27 +81,22 @@ Assistant cards:
 
 ![Atlantic dashboard](docs/screenshots/atlantic-dashboard.png)
 
-## Installation with HACS
+## Install from the Home Assistant Marketplace
 
-This repository is available in the default HACS integration catalog.
+1. In Home Assistant 2026.11 or newer, open **Settings → Marketplace**.
+2. Search for **NOAA NHC Sensor Suite** and select **Install**. The dashboard
+   card is included. No custom repository or separate card download is needed.
+3. Follow the setup prompt. If prompted to restart, do so first. You can also
+   open **Settings → Devices & services → Add integration** and search for
+   **NOAA NHC Sensor Suite**.
+4. Add `custom:noaa-nhc-card` to a dashboard.
 
-Home Assistant 2026.8.0 or newer is required. The current release is fully
-validated on Home Assistant 2026.10.1, with targeted compatibility coverage on
-the minimum supported Home Assistant 2026.8.0 release.
+The integration supports Home Assistant 2026.8.0 and newer. For 2026.8–2026.10,
+use the manual instructions below.
 
-1. Open HACS in Home Assistant.
-2. Search for **NOAA NHC Sensor Suite** and download it.
-3. Restart Home Assistant.
-4. Go to **Settings → Devices & services → Add integration**, search for
-   **NOAA NHC Sensor Suite**, and complete the config flow.
-5. Add `custom:noaa-nhc-card` to any dashboard where the visual card is wanted.
-
-For normal storage-mode dashboards, the integration automatically registers
-and updates its bundled JavaScript resource. Users upgrading from the former
-standalone card repository are migrated from its HACS resource URL without
-loading two copies of the card.
-
-[![Open your Home Assistant instance and add this repository to HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rellerton&repository=noaa-nhc-sensor-suite&category=integration)
+On storage-mode dashboards the integration registers and updates its bundled
+JavaScript resource automatically. It migrates the former standalone card's
+resource URL so the dashboard does not load two copies of the card.
 
 ### Manual installation
 
@@ -295,7 +290,7 @@ endpoint. NHC storm and outlook requests do not receive the user's coordinates.
 
 ## Troubleshooting
 
-- **Integration does not appear after HACS download:** restart Home Assistant,
+- **Integration does not appear after Marketplace installation:** restart Home Assistant,
   clear the browser cache if needed, and verify the directory is
   `custom_components/noaa_nhc`.
 - **Custom element does not exist:** restart Home Assistant after installation,
@@ -315,9 +310,9 @@ endpoint. NHC storm and outlook requests do not receive the user's coordinates.
 ## Removal
 
 Remove every `custom:noaa-nhc-card` instance from dashboards, remove the
-integration entry from **Settings → Devices & services**, then remove the
-repository through HACS. Restart Home Assistant after HACS removes the custom
-component. The automatically registered card resource is harmless while the
+integration entry from **Settings → Devices & services**, then uninstall the
+repository in **Settings → Marketplace**. Restart Home Assistant if prompted.
+The automatically registered card resource is harmless while the
 integration is installed; a stale manual resource may be removed from
 **Settings → Dashboards → Resources** after uninstalling.
 
