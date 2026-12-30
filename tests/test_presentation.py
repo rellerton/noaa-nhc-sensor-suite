@@ -46,7 +46,9 @@ async def test_websocket_contract_is_dynamic_bounded_and_private(
         return_value=datetime(2026, 8, 25, 10, 0, tzinfo=UTC),
     ):
         await client.send_json_auto_id({"type": f"{DOMAIN}/presentation"})
-    response = await client.receive_json()
+        # The handler may run after send_json_auto_id returns. Keep its clock
+        # fixed until the season data has actually been generated.
+        response = await client.receive_json()
     assert response["success"]
     result = response["result"]
     assert result["contract_version"] == 1
